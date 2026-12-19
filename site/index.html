@@ -42,6 +42,37 @@
   .empty{border:1px dashed var(--border);border-radius:18px;padding:28px;color:var(--muted);line-height:1.7}
   .empty code{background:var(--panel);padding:2px 7px;border-radius:6px;color:var(--text)}
   footer{max-width:1080px;margin:0 auto;padding:0 20px 40px;color:var(--muted);font-size:13px;line-height:1.7}
+  .viral{background:linear-gradient(160deg,#1a1440,#0e1530 60%);border:1px solid #4a3a8a;
+         border-radius:20px;padding:20px;margin:6px 0 30px}
+  .viral h2{margin:0 0 6px}
+  .viral .ket{color:var(--muted);line-height:1.6;margin:0 0 16px;max-width:720px}
+  .cari{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+  .cari input{flex:1 1 240px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);
+              background:var(--panel2);color:var(--text);font-size:15px}
+  .cari button{padding:12px 16px;border-radius:12px;border:1px solid var(--border);
+               background:var(--panel);color:var(--text);font-weight:600;cursor:pointer}
+  .cari button:hover{filter:brightness(1.15)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 18px}
+  .chip{padding:7px 13px;border-radius:999px;border:1px solid var(--border);
+        background:transparent;color:var(--muted);cursor:pointer;font-size:13px;font-weight:600}
+  .chip.aktif{background:var(--accent);color:#06251a;border-color:transparent}
+  .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+  .vcard{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:16px}
+  .vcard .atas{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .vcard .nama{font-weight:800;line-height:1.3}
+  .tag{flex:none;font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px;letter-spacing:.04em}
+  .tag.punya{background:#0e5c46;color:#7dffd4}
+  .tag.baru{background:#5c3a0e;color:#ffd47d}
+  .vcard .kat{color:var(--accent2);font-size:12px;font-weight:700;margin:8px 0 6px;text-transform:uppercase;letter-spacing:.06em}
+  .vcard p{color:var(--muted);line-height:1.55;font-size:14px;margin:0 0 10px}
+  .vcard .hook{color:var(--text);font-style:italic}
+  .vcard .skill{font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.5}
+  .vcard .skill code{background:var(--panel2);padding:2px 7px;border-radius:6px;color:var(--accent)}
+  .vcard .tombol{display:flex;flex-wrap:wrap;gap:8px}
+  .vcard .tombol a,.vcard .tombol button{font-size:13px;font-weight:700;text-decoration:none;cursor:pointer;
+    padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);color:var(--text)}
+  .vcard .tombol button{background:var(--accent);color:#06251a;border-color:transparent}
+  .vkosong{color:var(--muted);padding:18px 4px;line-height:1.6}
 </style>
 </head>
 <body>
@@ -59,6 +90,24 @@
 
 <main>
   <div class="status" id="status"><span class="dot"></span>Memuat status render terakhir…</div>
+
+  <section class="viral" id="viral">
+    <h2>🔥 Cari Skill Viral Animasi</h2>
+    <p class="ket">Format animasi yang lagi naik daun per Desember 2026, dipetakan ke
+      skill yang sudah kamu punya dan calon skill baru. Cari formatnya, intip contoh
+      viralnya di TikTok/YouTube, lalu salin prompt-nya untuk dibuatkan skill-nya.</p>
+    <div class="cari">
+      <input id="cari-input" type="search" placeholder="Cari format… contoh: roblox, horror, stickman, what if">
+      <button type="button" id="cari-tiktok">Cari di TikTok</button>
+      <button type="button" id="cari-youtube">Cari di YouTube</button>
+      <button type="button" id="cari-github">Cari di GitHub</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="vgrid" id="vgrid"></div>
+    <div class="vkosong" id="vkosong" hidden>Tidak ada format yang cocok. Coba kata lain, atau pencet
+      tombol Cari di TikTok/YouTube di atas untuk berburu referensi langsung.</div>
+  </section>
+
   <h2>Video hasil render</h2>
   <div class="grid" id="grid"></div>
   <div class="empty" id="empty" hidden>
@@ -182,8 +231,169 @@ if (R) {
   $("btn-repo").href = base;
   $("btn-releases").href = `${base}/releases`;
 }
+// ===== Cari Skill Viral Animasi =====
+// Sinyal tren Desember 2026: cerita Roblox "kota aturan aneh", stickman,
+// horror story, dan what-if adalah format yang paling sering meledak
+// jauh di atas rata-rata akunnya. Status "punya" = skill-nya sudah ada
+// di koleksi; "baru" = calon skill berikutnya.
+const VIRAL = [
+  { nama:"Roblox Kota Aturan Aneh", kat:"Roblox", status:"punya",
+    skill:"kartun_roblox / roblox_storyboard", durasi:"30–70 dtk",
+    kenapa:"Format faceless paling panas akhir 2026: satu aturan kota yang aneh, diceritakan datar, twist di akhir. Akun kecil pun bisa meledak jutaan view.",
+    hook:"“Di kota ini, kamu cuma punya wajah kalau ada yang mengingatmu.”",
+    cari:"roblox in this town story" },
+  { nama:"Roblox Horror Folklor Desa", kat:"Horror", status:"punya",
+    skill:"kartun_roblox + cerita-wayang", durasi:"45–90 dtk",
+    kenapa:"Horror story termasuk format yang paling sering lompat jauh di atas view biasanya. Folklor lokal bikin beda dari kloningan luar.",
+    hook:"“Setiap tahun, desa ini memilih satu anak untuk bermain melawan dia.”",
+    cari:"roblox horror story animasi" },
+  { nama:"Stickman Survival Choice", kat:"Stickman", status:"baru",
+    skill:"calon: stickman-survival", durasi:"15–25 dtk",
+    kenapa:"Hari ke-N, aturan muncul satu-satu, penonton memilih di komentar. Interaksinya yang mengangkat, dan gampang jadi seri.",
+    hook:"“Hari ke-7 blackout. Aturan pertama: jangan jawab ketukan dari dalam lemari.”",
+    cari:"stickman survival choice day rules" },
+  { nama:"Stickman Motivasi X vs Y vs Z", kat:"Motivasi", status:"punya",
+    skill:"motivasi-stickman", durasi:"25–40 dtk",
+    kenapa:"Tiga sifat diberi tugas yang sama setahun, satu yang berhasil. Format matchup motivasi lagi naik cepat, gampang diulang dengan sifat/tugas baru.",
+    hook:"“Motivasi, Disiplin, dan Ego diberi tugas yang sama: 100 push-up sehari selama setahun.”",
+    cari:"stickman motivation discipline ego" },
+  { nama:"What If Sains", kat:"What If", status:"punya",
+    skill:"faceless_shorts (Deep Dive 3D)", durasi:"25–45 dtk",
+    kenapa:"Satu pertanyaan mustahil dijawab berurutan dengan batas waktu yang jelas. What-if mencatat lompatan view terbesar di cek tren Desember 2026.",
+    hook:"“Gimana kalau Bulan dua kali lebih dekat selama 7 hari?”",
+    cari:"what if animation shorts" },
+  { nama:"Horror POV Aturan Jam 3 Pagi", kat:"Horror", status:"punya",
+    skill:"cerita-wayang / faceless_shorts (Night File)", durasi:"30–60 dtk",
+    kenapa:"Penonton jadi tokohnya, ada hitung mundur dan aturan bernomor. Tiap aturan membeli beberapa detik tontonan.",
+    hook:"“Kalau kamu bangun jam 3 pagi dan mendengar namamu dipanggil, kamu punya 1 menit.”",
+    cari:"scary story pov rules 3am animation" },
+  { nama:"Stickman History Twist", kat:"Edukasi", status:"punya",
+    skill:"faceless_shorts (Paper Atlas) / stickman", durasi:"35–50 dtk",
+    kenapa:"Peristiwa besar diceritakan lewat masalah absurd satu stickman. Evergreen, watch time panjang, topiknya tidak habis.",
+    hook:"“Orang ini menjual Menara Eiffel. Dua kali.”",
+    cari:"stickman history twist shorts" },
+  { nama:"Fakta Tubuh Aneh 3D", kat:"Edukasi", status:"punya",
+    skill:"faceless_shorts (Inside Out)", durasi:"20–35 dtk",
+    kenapa:"Kamera masuk ke dalam tubuh, satu fakta aneh dinyatakan seperti fakta biasa di kalimat pertama. Format fakta faceless lagi kencang.",
+    hook:"“Tubuhmu mengganti seluruh kulit luarnya tiap bulan, dan kamu menelannya.”",
+    cari:"weird body facts 3d animation" },
+  { nama:"Cara Mesin Raksasa Bekerja", kat:"Edukasi", status:"baru",
+    skill:"calon: mesin-exploded-view", durasi:"30–50 dtk",
+    kenapa:"Mesin dibongkar lapis demi lapis sambil dijelaskan. Masih ada ruang, belum sepadat format fakta lain.",
+    hook:"“Mesin ini memindahkan gunung, dan bagian paling pentingnya sekecil koin.”",
+    cari:"how giant machines work animation" },
+  { nama:"Perbandingan Ukuran", kat:"Edukasi", status:"baru",
+    skill:"calon: size-comparison", durasi:"20–40 dtk",
+    kenapa:"Dari semut sampai bintang, kamera zoom terus. Gampang dibuat, gampang ditonton sampai habis, tapi persaingannya ramai.",
+    hook:"“Ini kamu. Ini pesawatnya. Dan ini yang menelan pesawat itu seperti remah.”",
+    cari:"size comparison animation shorts" },
+  { nama:"POV Kartun Keseharian", kat:"Cerita", status:"punya",
+    skill:"cartoon_short", durasi:"20–40 dtk",
+    kenapa:"Momen canggung yang semua orang kenal, diceritakan orang pertama, punchline di akhir. Relatable = dibagikan.",
+    hook:"“Pelayannya bilang selamat makan. Aku jawab: kamu juga.”",
+    cari:"pov cartoon storytime animation" },
+  { nama:"Drama Hewan AI / Kucing Kos", kat:"Cerita", status:"punya",
+    skill:"kartun-chibi", durasi:"25–45 dtk",
+    kenapa:"Hewan antropomorfik dengan masalah manusia yang literal dan absurd. Humor visualnya tembus bahasa.",
+    hook:"“Kucingku menganggap hidungku kos gratis. Lalu teman-temannya ikut pindah.”",
+    cari:"animasi kucing lucu cerita" },
+  { nama:"Stick Fight Rivalitas", kat:"Stickman", status:"baru",
+    skill:"calon: stick-fight", durasi:"15–30 dtk",
+    kenapa:"Dua kubu diadu dalam tiga ronde, ada pemenang jelas. Penonton membela kubunya di komentar.",
+    hook:"“Android vs iPhone, ronde terakhir menentukan segalanya.”",
+    cari:"stickman fight versus animation" },
+  { nama:"Marble Race & Loop Memuaskan", kat:"Loop", status:"baru",
+    skill:"calon: marble-loop", durasi:"15–30 dtk",
+    kenapa:"Balapan kelereng dan loop yang nyambung ke awal. Tanpa narasi pun jalan, cocok selingan antar video cerita.",
+    hook:"“Kelereng merah selalu kalah di tikungan terakhir. Kecuali kali ini.”",
+    cari:"marble race satisfying loop shorts" },
+];
+
+let katAktif = "Semua";
+function promptSkill(v) {
+  return `Buatkan skill animasi viral gaya "${v.nama}" (${v.kat}), durasi ${v.durasi}. ` +
+    `Hook contoh: ${v.hook} Ikuti patokan cartoon_short: struktur skill yang sama, ` +
+    `kualitas visual cartoon_short, narasi Indonesia, free TTS dulu, contact-sheet QA ` +
+    `sebelum render, dan hasil akhir siap render di mesin render GitHub ` +
+    `(folder projects/<nama>/ dengan render.sh atau package.json). ` +
+    (v.status === "punya"
+      ? `Skill dasarnya sudah ada: ${v.skill}, pakai itu sebagai fondasi, jangan buat dari nol.`
+      : `Ini skill baru, belum ada di koleksiku.`);
+}
+function renderViral() {
+  const q = $("cari-input").value.trim().toLowerCase();
+  const grid = $("vgrid"); grid.textContent = "";
+  let tampil = 0;
+  for (const v of VIRAL) {
+    const cocokKat = katAktif === "Semua" || v.kat === katAktif ||
+      (katAktif === "Sudah punya" && v.status === "punya") ||
+      (katAktif === "Calon baru" && v.status === "baru");
+    const cocokCari = !q || (v.nama + " " + v.kat + " " + v.skill + " " + v.kenapa)
+      .toLowerCase().includes(q);
+    if (!cocokKat || !cocokCari) continue;
+    tampil++;
+    const card = document.createElement("article"); card.className = "vcard";
+    const atas = document.createElement("div"); atas.className = "atas";
+    const nama = document.createElement("div"); nama.className = "nama"; nama.textContent = v.nama;
+    const tag = document.createElement("span");
+    tag.className = "tag " + v.status;
+    tag.textContent = v.status === "punya" ? "SUDAH PUNYA" : "CALON BARU";
+    atas.append(nama, tag);
+    const kat = document.createElement("div"); kat.className = "kat";
+    kat.textContent = v.kat + " · " + v.durasi;
+    const kenapa = document.createElement("p"); kenapa.textContent = v.kenapa;
+    const hook = document.createElement("p"); hook.className = "hook"; hook.textContent = v.hook;
+    const skill = document.createElement("div"); skill.className = "skill";
+    skill.append("Skill: ");
+    const code = document.createElement("code"); code.textContent = v.skill;
+    skill.append(code);
+    const tombol = document.createElement("div"); tombol.className = "tombol";
+    const aTik = document.createElement("a");
+    aTik.href = "https://www.tiktok.com/search?q=" + encodeURIComponent(v.cari);
+    aTik.target = "_blank"; aTik.rel = "noopener"; aTik.textContent = "Intip TikTok";
+    const aYt = document.createElement("a");
+    aYt.href = "https://www.youtube.com/results?search_query=" + encodeURIComponent(v.cari + " shorts");
+    aYt.target = "_blank"; aYt.rel = "noopener"; aYt.textContent = "Intip YouTube";
+    const bSalin = document.createElement("button"); bSalin.type = "button";
+    bSalin.textContent = "Salin prompt buat skill";
+    bSalin.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(promptSkill(v)); bSalin.textContent = "Tersalin ✓"; }
+      catch { bSalin.textContent = "Gagal menyalin"; }
+      setTimeout(() => { bSalin.textContent = "Salin prompt buat skill"; }, 2000);
+    });
+    tombol.append(aTik, aYt, bSalin);
+    card.append(atas, kat, kenapa, hook, skill, tombol);
+    grid.append(card);
+  }
+  $("vkosong").hidden = tampil > 0;
+}
+function pasangViral() {
+  const kats = ["Semua", ...new Set(VIRAL.map(v => v.kat)), "Sudah punya", "Calon baru"];
+  const chips = $("chips");
+  for (const k of kats) {
+    const b = document.createElement("button"); b.type = "button";
+    b.className = "chip" + (k === katAktif ? " aktif" : ""); b.textContent = k;
+    b.addEventListener("click", () => {
+      katAktif = k;
+      chips.querySelectorAll(".chip").forEach(c => c.classList.toggle("aktif", c === b));
+      renderViral();
+    });
+    chips.append(b);
+  }
+  $("cari-input").addEventListener("input", renderViral);
+  const kata = () => $("cari-input").value.trim() || "animasi viral";
+  $("cari-tiktok").addEventListener("click", () =>
+    window.open("https://www.tiktok.com/search?q=" + encodeURIComponent(kata()), "_blank", "noopener"));
+  $("cari-youtube").addEventListener("click", () =>
+    window.open("https://www.youtube.com/results?search_query=" + encodeURIComponent(kata() + " shorts"), "_blank", "noopener"));
+  $("cari-github").addEventListener("click", () =>
+    window.open("https://github.com/search?q=" + encodeURIComponent(kata()) + "&type=repositories", "_blank", "noopener"));
+  renderViral();
+}
+
 loadStatus();
 loadVideos();
+pasangViral();
 </script>
 </body>
 </html>
