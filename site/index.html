@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesin Render Saya</title>
+<meta name="description" content="Video hasil render GitHub Actions, ditonton dan diunduh dari web GitHub sendiri.">
+<style>
+  :root{
+    --bg:#0b1026; --panel:#121a3a; --panel2:#0e1530; --text:#f2f5ff;
+    --muted:#a9b4d8; --accent:#2ee6a8; --accent2:#4da3ff; --border:#26315e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+       background:radial-gradient(1000px 500px at 20% -10%,#173a7a 0,transparent 60%),
+                  radial-gradient(800px 400px at 90% 0,#0e5c46 0,transparent 55%),var(--bg);
+       color:var(--text);min-height:100vh}
+  header{max-width:1080px;margin:0 auto;padding:40px 20px 8px}
+  .badge{display:inline-block;padding:4px 12px;border:1px solid var(--border);
+         border-radius:999px;color:var(--accent);font-size:13px;letter-spacing:.08em}
+  h1{font-size:clamp(30px,6vw,52px);margin:14px 0 8px;line-height:1.05}
+  .sub{color:var(--muted);max-width:640px;line-height:1.6;margin:0}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 6px}
+  .btn{display:inline-block;padding:11px 18px;border-radius:12px;text-decoration:none;
+       font-weight:600;border:1px solid var(--border);color:var(--text);background:var(--panel)}
+  .btn.primary{background:var(--accent);color:#06251a;border-color:transparent}
+  .btn:hover{filter:brightness(1.12)}
+  main{max-width:1080px;margin:0 auto;padding:18px 20px 60px}
+  .status{background:var(--panel2);border:1px solid var(--border);border-radius:16px;
+          padding:16px 18px;margin:14px 0 26px;color:var(--muted);line-height:1.6}
+  .status b{color:var(--text)}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#8a94b8;margin-right:8px}
+  .dot.ok{background:var(--accent)} .dot.run{background:#ffc857} .dot.fail{background:#ff6b6b}
+  h2{font-size:22px;margin:26px 0 14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:18px;overflow:hidden}
+  .card video{width:100%;aspect-ratio:9/16;object-fit:cover;background:#000;display:block}
+  .card .body{padding:14px 16px 16px}
+  .card .name{font-weight:700;word-break:break-word;line-height:1.35}
+  .card .meta{color:var(--muted);font-size:13px;margin:6px 0 12px;line-height:1.5}
+  .card a.dl{color:var(--accent2);font-weight:600;text-decoration:none}
+  .empty{border:1px dashed var(--border);border-radius:18px;padding:28px;color:var(--muted);line-height:1.7}
+  .empty code{background:var(--panel);padding:2px 7px;border-radius:6px;color:var(--text)}
+  footer{max-width:1080px;margin:0 auto;padding:0 20px 40px;color:var(--muted);font-size:13px;line-height:1.7}
+</style>
+</head>
+<body>
+<header>
+  <span class="badge">GITHUB ACTIONS + GITHUB PAGES</span>
+  <h1>Mesin Render Saya</h1>
+  <p class="sub">Commit proyek ke GitHub, GitHub yang me-render videonya,
+     hasilnya muncul di web ini. Tonton langsung atau unduh MP4-nya.</p>
+  <div class="actions">
+    <a class="btn primary" id="btn-render" href="#" target="_blank" rel="noopener">▶ Render sekarang di GitHub</a>
+    <a class="btn" id="btn-repo" href="#" target="_blank" rel="noopener">Buka repo</a>
+    <a class="btn" id="btn-releases" href="#" target="_blank" rel="noopener">Semua hasil render</a>
+  </div>
+</header>
+
+<main>
+  <div class="status" id="status"><span class="dot"></span>Memuat status render terakhir…</div>
+  <h2>Video hasil render</h2>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden>
+    Belum ada video hasil render.<br>
+    Caranya: commit folder proyek ke <code>projects/&lt;nama-proyek&gt;/</code>
+    lalu push — render jalan otomatis. Atau pencet tombol
+    <b>Render sekarang di GitHub</b> di atas, pilih proyeknya, lalu
+    <b>Run workflow</b>. Setelah selesai, videonya muncul di sini.
+  </div>
+</main>
+
+<footer>
+  Video disimpan sebagai GitHub Release di repo ini, web-nya diterbitkan
+  dengan GitHub Pages. Tombol render membuka halaman Actions karena
+  menjalankan workflow butuh login GitHub — token tidak pernah ditaruh di web ini.
+</footer>
+
+<script>
+"use strict";
+// Repo terdeteksi otomatis dari alamat web ini:
+//   https://<owner>.github.io/<repo>/   -> owner + repo dari URL
+//   https://<owner>.github.io/          -> repo = <owner>.github.io
+// Untuk pratinjau lokal, isi manual di sini bila perlu:
+const MANUAL_OWNER = "";
+const MANUAL_REPO = "";
+
+function detectRepo() {
+  if (MANUAL_OWNER && MANUAL_REPO) return { owner: MANUAL_OWNER, repo: MANUAL_REPO };
+  const host = location.hostname; // contoh: ytutor.github.io
+  if (host.endsWith(".github.io")) {
+    const owner = host.slice(0, -".github.io".length);
+    const seg = location.pathname.split("/").filter(Boolean)[0];
+    return { owner, repo: seg || (owner + ".github.io") };
+  }
+  return null;
+}
+
+const R = detectRepo();
+const $ = (id) => document.getElementById(id);
+
+function fmtSize(bytes) {
+  if (!bytes && bytes !== 0) return "";
+  const mb = bytes / (1024 * 1024);
+  return mb >= 1 ? mb.toFixed(1).replace(".", ",") + " MB"
+                 : Math.max(1, Math.round(bytes / 1024)) + " KB";
+}
+function fmtDate(iso) {
+  try {
+    return new Date(iso).toLocaleString("id-ID",
+      { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  } catch { return iso || ""; }
+}
+
+async function loadStatus() {
+  const box = $("status");
+  if (!R) { box.textContent = "Pratinjau lokal: status GitHub hanya tampil setelah web ini diterbitkan di GitHub Pages."; return; }
+  try {
+    const res = await fetch(`https://api.github.com/repos/${R.owner}/${R.repo}/actions/workflows/render.yml/runs?per_page=1`);
+    if (!res.ok) throw new Error(res.status);
+    const data = await res.json();
+    const run = data.workflow_runs && data.workflow_runs[0];
+    box.textContent = "";
+    const dot = document.createElement("span"); dot.className = "dot";
+    const text = document.createElement("span");
+    if (!run) {
+      text.textContent = "Belum pernah render. Commit proyek pertamamu atau pencet tombol Render sekarang.";
+    } else if (run.status !== "completed") {
+      dot.classList.add("run");
+      text.textContent = `Render sedang berjalan… mulai ${fmtDate(run.created_at)}. Refresh halaman ini beberapa menit lagi.`;
+    } else if (run.conclusion === "success") {
+      dot.classList.add("ok");
+      text.textContent = `Render terakhir berhasil, ${fmtDate(run.updated_at)}.`;
+    } else {
+      dot.classList.add("fail");
+      text.textContent = `Render terakhir ${run.conclusion || "gagal"}, ${fmtDate(run.updated_at)}. Buka tab Actions di repo untuk lihat log-nya.`;
+    }
+    box.append(dot, text);
+  } catch {
+    box.textContent = "Status render tidak bisa dimuat (batas API GitHub atau koneksi). Video di bawah tetap bisa dicoba.";
+  }
+}
+
+async function loadVideos() {
+  const grid = $("grid"), empty = $("empty");
+  if (!R) { empty.hidden = false; return; }
+  try {
+    const res = await fetch(`https://api.github.com/repos/${R.owner}/${R.repo}/releases?per_page=30`);
+    if (!res.ok) throw new Error(res.status);
+    const releases = await res.json();
+    let count = 0;
+    for (const rel of releases) {
+      for (const asset of (rel.assets || [])) {
+        if (!asset.name.toLowerCase().endsWith(".mp4")) continue;
+        count++;
+        const card = document.createElement("article"); card.className = "card";
+        const video = document.createElement("video");
+        video.controls = true; video.preload = "metadata"; video.playsInline = true;
+        video.src = asset.browser_download_url;
+        const body = document.createElement("div"); body.className = "body";
+        const name = document.createElement("div"); name.className = "name";
+        name.textContent = asset.name.replace(/\.mp4$/i, "");
+        const meta = document.createElement("div"); meta.className = "meta";
+        meta.textContent = `${fmtDate(rel.published_at || rel.created_at)} · ${fmtSize(asset.size)}`;
+        const dl = document.createElement("a"); dl.className = "dl";
+        dl.href = asset.browser_download_url; dl.textContent = "⬇ Unduh MP4";
+        body.append(name, meta, dl);
+        card.append(video, body);
+        grid.append(card);
+      }
+    }
+    empty.hidden = count > 0;
+  } catch {
+    empty.hidden = false;
+    empty.textContent = "Daftar video tidak bisa dimuat (batas API GitHub atau koneksi). Coba refresh, atau buka menu Releases di repo.";
+  }
+}
+
+if (R) {
+  const base = `https://github.com/${R.owner}/${R.repo}`;
+  $("btn-render").href = `${base}/actions/workflows/render.yml`;
+  $("btn-repo").href = base;
+  $("btn-releases").href = `${base}/releases`;
+}
+loadStatus();
+loadVideos();
+</script>
+</body>
+</html>

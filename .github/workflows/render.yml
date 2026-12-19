@@ -1,0 +1,167 @@
+name: Mesin Render
+
+# Alurnya: commit proyek ke projects/<nama>/ lalu push -> render jalan
+# otomatis -> MP4 diterbitkan sebagai GitHub Release -> web GitHub Pages
+# (site/) di-deploy ulang dan videonya muncul di web sendiri.
+# Bisa juga dijalankan manual: tab Actions > Mesin Render > Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: "Nama folder proyek di projects/ (contoh: contoh-5-detik)"
+        required: true
+        default: "contoh-5-detik"
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - "projects/**"
+
+permissions:
+  contents: write   # membuat Release berisi MP4 hasil render
+  pages: write      # deploy web ke GitHub Pages
+  id-token: write   # deploy web ke GitHub Pages
+
+concurrency:
+  group: mesin-render
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    # Batas aman: 3 jam. Job GitHub-hosted berhenti sendiri di 6 jam.
+    timeout-minutes: 180
+    steps:
+      - name: Ambil kode repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Siapkan Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Cache dependensi: prinsipnya sama seperti MuseRenderCache di PC,
+      # supaya npm/pip/Playwright tidak download ulang tiap render.
+      - name: Cache dependensi (npm, pip, Playwright)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            ~/.cache/pip
+            ~/.cache/ms-playwright
+          key: render-deps-${{ runner.os }}-${{ hashFiles('projects/**/package-lock.json', 'projects/**/requirements.txt') }}
+          restore-keys: |
+            render-deps-${{ runner.os }}-
+
+      - name: Pastikan ffmpeg ada
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -version | head -1
+
+      # Manual: proyek dari input. Push: proyek yang foldernya berubah
+      # di commit itu; commit pertama / tidak terdeteksi: semua proyek.
+      - name: Tentukan proyek yang di-render
+        id: pilih
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_PROJECT: ${{ inputs.project }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            projects="$INPUT_PROJECT"
+          else
+            projects=""
+            if [ -n "${BEFORE:-}" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
+              projects=$(git diff --name-only "$BEFORE" "$SHA" -- projects/ \
+                | cut -d/ -f2 | sort -u | tr '\n' ' ' || true)
+            fi
+            if [ -z "$(echo "$projects" | tr -d ' ')" ]; then
+              projects=$(ls -1 projects | tr '\n' ' ')
+            fi
+          fi
+          echo "Proyek yang di-render: $projects"
+          echo "projects=$projects" >> "$GITHUB_OUTPUT"
+
+      - name: Render proyek
+        env:
+          PROJECTS: ${{ steps.pilih.outputs.projects }}
+        run: |
+          set -euo pipefail
+          mkdir -p hasil
+          for p in $PROJECTS; do
+            bash render.sh "$p"
+            for f in out/*.mp4; do
+              base=$(basename "$f")
+              case "$base" in
+                "$p".mp4|"$p"-*) cp -f "$f" "hasil/$base" ;;
+                *)               cp -f "$f" "hasil/$p-$base" ;;
+              esac
+            done
+            rm -f out/*.mp4
+          done
+          ls -lh hasil/
+
+      - name: Cek hasil MP4
+        run: |
+          for f in hasil/*.mp4; do
+            echo "== $f"
+            ffprobe -v error -show_entries format=duration,size \
+              -show_entries stream=width,height,r_frame_rate,codec_name \
+              -of default=noprint_wrappers=1 "$f"
+          done
+
+      # MP4 diterbitkan sebagai Release: web Pages membaca daftar Release
+      # ini, jadi video baru otomatis muncul di web tanpa commit MP4 ke repo.
+      - name: Terbitkan MP4 sebagai Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROJECTS: ${{ steps.pilih.outputs.projects }}
+        run: |
+          set -euo pipefail
+          tag="render-$(date -u +%Y%m%d-%H%M%S)-${{ github.run_number }}"
+          gh release create "$tag" hasil/*.mp4 \
+            --title "Hasil render: $PROJECTS" \
+            --notes "Di-render otomatis oleh GitHub Actions dari commit ${{ github.sha }}. Tonton dan unduh juga dari web GitHub Pages repo ini."
+
+      - name: Unggah MP4 sebagai artifact (cadangan 7 hari)
+        uses: actions/upload-artifact@v4
+        with:
+          name: hasil-render-${{ github.run_number }}
+          path: hasil/*.mp4
+          if-no-files-found: error
+          retention-days: 7
+
+  # Setelah render beres, deploy ulang web-nya supaya status dan daftar
+  # video di web sendiri selalu yang terbaru.
+  deploy-web:
+    needs: render
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Ambil kode repo
+        uses: actions/checkout@v4
+      - name: Siapkan GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Paketkan web (folder site/)
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Deploy web ke GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

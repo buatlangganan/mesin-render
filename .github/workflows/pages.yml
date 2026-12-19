@@ -1,0 +1,41 @@
+name: Deploy Web
+
+# Deploy web sendiri (site/) ke GitHub Pages setiap ada perubahan web,
+# tanpa ikut me-render video. Render video urusannya render.yml.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy-web:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Ambil kode repo
+        uses: actions/checkout@v4
+      - name: Siapkan GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Paketkan web (folder site/)
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Deploy web ke GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
