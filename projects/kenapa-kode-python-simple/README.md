@@ -1,7 +1,8 @@
 # Kenapa Kode Python Simple?
 
 Animasi karakter 2D bean-head (skill cartoon_short) di dunia 3D kamar koding,
-dibangun dengan Remotion + three.js. 1080x1920, 30fps, 10 detik.
+dibangun dengan Remotion + three.js. Versi lengkap 1080x1920, 30fps, 44 detik
+(1320 frame), narasi Indonesia 98 kata.
 
 ## Render di mesin render GitHub
 

@@ -168,7 +168,7 @@ export function createScene(canvas) {
   lampShade.rotation.z = 0.5;
   const lampBulb = add(sph(0.07), M.lampGlow, 0.52, 1.68, -0.2, desk, false); lampBulb.castShadow = false;
   // kursi
-  const chair = new THREE.Group(); chair.position.set(1.35, 0, 0.35); chair.rotation.y = 2.75; scene.add(chair);
+  const chair = new THREE.Group(); chair.position.set(2.05, 0, 0.55); chair.rotation.y = 2.75; scene.add(chair);
   add(box(0.62, 0.09, 0.58), M.purple, 0, 0.58, 0, chair);
   add(box(0.62, 0.85, 0.09), M.purple, 0, 1.15, -0.28, chair);
   add(cyl(0.05, 0.05, 0.55), M.dark, 0, 0.3, 0, chair, false);
@@ -182,17 +182,24 @@ export function createScene(canvas) {
     [['nama', '#d7e3f0'], [' = ', '#89ddff'], ['"Budi"', '#9ece6a']],
     [['if', '#bb9af7'], [' nama:', '#d7e3f0']],
     [['    print', '#ffd479'], ['(', '#d7e3f0'], ['"Halo, " + nama', '#9ece6a'], [')', '#d7e3f0']],
-    [['# selesai, tanpa ribet', '#6b7a90']],
+    [['for', '#bb9af7'], [' i ', '#d7e3f0'], ['in', '#bb9af7'], [' range', '#ffd479'], ['(3):', '#d7e3f0']],
+    [['    print', '#ffd479'], ['(', '#d7e3f0'], ['"belajar", i', '#9ece6a'], [')', '#d7e3f0']],
+    [['def', '#bb9af7'], [' sapa', '#7aa2f7'], ['(nama):', '#d7e3f0']],
+    [['    return', '#bb9af7'], [' ', '#d7e3f0'], ['"Halo, " + nama', '#9ece6a']],
   ];
+  const CODE_AT = [88, 104, 120, 136, 632, 648, 676, 692];
   const boardCanvas = document.createElement('canvas'); boardCanvas.width = 1400; boardCanvas.height = 920;
   const boardTex = new THREE.CanvasTexture(boardCanvas); boardTex.colorSpace = THREE.SRGBColorSpace;
   boardTex.anisotropy = 8;
   const boardFace = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 2.16),
     new THREE.MeshBasicMaterial({ map: boardTex }));
   boardFace.position.z = 0.02; board.add(boardFace);
-  // sorotan indentasi: garis pemandu + kurung blok yang menyusun
-  const indentGuide = add(box(0.035, 0.62, 0.02), M.yellow, -0.95, -0.28, 0.05, board, false);
-  indentGuide.castShadow = false;
+  // sorotan indentasi: tiga garis pemandu blok if/for/def
+  const indentGuides = [0.07, -0.38, -0.83].map((y) => {
+    const guide = add(box(0.03, 0.19, 0.02), M.yellow, -1.21, y, 0.05, board, false);
+    guide.castShadow = false;
+    return guide;
+  });
 
   function drawBoard(f) {
     const g = boardCanvas.getContext('2d'), w = 1400, h = 920;
@@ -201,23 +208,38 @@ export function createScene(canvas) {
     ['#ff5f57', '#febc2e', '#28c840'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(52 + i * 62, 42, 17, 0, 7); g.fill(); });
     g.fillStyle = '#a9b8cc'; g.font = '600 40px "DejaVu Sans Mono", monospace'; g.textAlign = 'left';
     g.fillText('halo.py', 270, 56);
-    g.font = '600 66px "DejaVu Sans Mono", monospace';
+    const activeLine =
+      f >= 552 && f < 590 ? 0 :
+      f >= 590 && f < 625 ? 2 :
+      f >= 625 && f < 660 ? 4 :
+      f >= 660 && f < 712 ? 6 : -1;
     CODE.forEach((line, li) => {
-      const appear = seg(f, 78 + li * 13, 92 + li * 13); // baris muncul saat "dibaca seperti bahasa manusia"
+      const appear = seg(f, CODE_AT[li], CODE_AT[li] + 16);
       if (appear <= 0) return;
-      const y = 225 + li * 138;
-      let x = 90 + (1 - appear) * -46;
+      const y = 190 + li * 96;
+      let x = 96 + (1 - appear) * -46;
+      if (li === activeLine) {
+        g.fillStyle = 'rgba(242,193,78,0.18)';
+        g.beginPath(); g.roundRect(76, y - 58, 1248, 78, 18); g.fill();
+        g.fillStyle = '#f2c14e'; g.fillRect(76, y - 58, 8, 78);
+      }
       g.globalAlpha = appear;
-      g.fillStyle = '#3d4c61'; g.font = '600 44px "DejaVu Sans Mono", monospace';
-      g.fillText(String(li + 1), 34, y - 8);
-      g.font = '600 66px "DejaVu Sans Mono", monospace';
-      // blok indentasi (baris 4) meluncur masuk ke posisi rapi di beat 3
-      if (li === 3) x += (1 - seg(f, 178, 205)) * 190;
+      g.fillStyle = '#3d4c61'; g.font = '600 36px "DejaVu Sans Mono", monospace';
+      g.fillText(String(li + 1), 38, y - 4);
+      g.font = '600 54px "DejaVu Sans Mono", monospace';
+      // blok indentasi awal meluncur masuk ke posisi rapi saat Python membuang ribet
+      if (li === 3) x += (1 - seg(f, 386, 438)) * 190;
       for (const [txt, col] of line) { g.fillStyle = col; g.fillText(txt, x, y); x += g.measureText(txt).width; }
       g.globalAlpha = 1;
     });
+    if (f >= 1175) {
+      g.fillStyle = '#6b7a90'; g.font = '600 38px "DejaVu Sans Mono", monospace';
+      g.fillText('# tulis sedikit, hasil banyak', 96, 900);
+    }
     // kursor kedip deterministik
-    if ((f >> 4) % 2 === 0 && f > 120) { g.fillStyle = '#ffd479'; g.fillRect(96, 830, 34, 62); }
+    if ((f >> 4) % 2 === 0 && f > 150 && f < 1175) {
+      g.fillStyle = '#ffd479'; g.fillRect(96, 842, 28, 48);
+    }
     boardTex.needsUpdate = true;
   }
 
@@ -246,7 +268,30 @@ export function createScene(canvas) {
     [-0.7, 0.7].forEach((r) => { const b = new THREE.Mesh(box(0.95, 0.11, 0.02), crossMat); b.rotation.z = r; g.add(b); });
     g.visible = false; scene.add(g); return g;
   };
-  const crosses = [mkCross(), mkCross(), mkCross()];
+  const crosses = [mkCross(), mkCross(), mkCross(), mkCross(), mkCross()];
+
+  // kartu label lebar: deklarasi tipe + kegunaan Python + centang payoff
+  const labelCard = (txt, bg, fg, w = 1.05) => {
+    const c = textCanvas(640, 300, (g, cw, ch) => {
+      g.fillStyle = bg; g.strokeStyle = INK; g.lineWidth = 14;
+      g.beginPath(); g.roundRect(14, 14, cw - 28, ch - 28, 58); g.fill(); g.stroke();
+      g.fillStyle = fg; g.font = `900 ${txt.length > 8 ? 76 : 104}px system-ui, sans-serif`;
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, cw / 2, ch / 2 + 6);
+    });
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.47),
+      new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide }));
+    m.castShadow = false; scene.add(m); return m;
+  };
+  const typeInt = labelCard('int x = 1;', '#b8c7dd', INK, 1.08);
+  const typeString = labelCard('String nama;', '#d8b8dd', INK, 1.14);
+  const useCards = [
+    { m: labelCard('🌐 WEB', '#4f7fb8', '#ffffff', 0.86), x: -1.12, y: 3.02, at: 802 },
+    { m: labelCard('📊 DATA', '#147d8a', '#ffffff', 0.9), x: -0.38, y: 3.4, at: 842 },
+    { m: labelCard('🤖 AI', '#7a5aa8', '#ffffff', 0.82), x: 0.38, y: 3.4, at: 870 },
+    { m: labelCard('⚙ OTOMATISASI', '#d97b6c', '#ffffff', 1.18), x: 1.08, y: 2.98, at: 900 },
+  ];
+  const checkCard = symbolCard('✓', '#4d8a3a', '#ffffff', 0.62);
 
   // bintang confetti akhir
   const stars = [];
@@ -280,25 +325,53 @@ export function createScene(canvas) {
     new THREE.MeshBasicMaterial({ color: '#3a2a20', transparent: true, opacity: 0.32, depthWrite: false }));
   blob.rotation.x = -Math.PI / 2; blob.position.set(-0.92, 0.045, -0.55); blob.scale.y = 0.55; scene.add(blob);
   const OUTFIT = { tunic: '#147d8a', skin: '#f5c9a0', hair: '#2b211c' };
+  // kembaran kecil untuk beat pemula/profesional
+  const char2Canvas = document.createElement('canvas'); char2Canvas.width = 600; char2Canvas.height = 1000;
+  const char2Tex = new THREE.CanvasTexture(char2Canvas); char2Tex.colorSpace = THREE.SRGBColorSpace;
+  char2Tex.anisotropy = 8;
+  const hero2 = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 1.53),
+    new THREE.MeshBasicMaterial({ map: char2Tex, transparent: true, alphaTest: 0.04, side: THREE.DoubleSide }));
+  hero2.visible = false; scene.add(hero2);
+  const blob2 = blob.clone(); blob2.visible = false; scene.add(blob2);
+  const speedLines = [];
+  for (let i = 0; i < 9; i++) {
+    const line = new THREE.Mesh(box(0.72, 0.035, 0.02),
+      new THREE.MeshBasicMaterial({ color: i % 2 ? '#f2c14e' : '#ffffff', transparent: true, opacity: 0.85 }));
+    line.visible = false; scene.add(line); speedLines.push(line);
+  }
 
   function poseAt(f) {
     // ekspresi/pose per beat, reaksi mendarat sebelum kata
-    if (f < 62) return { expr: f < 26 ? 'shock' : 'neutral', L: 'cheek', R: 'up', look: 0.4, tilt: -3 };
-    if (f < 140) return { expr: 'smile', L: 'hip', R: 'point', look: 0.8, tilt: 1.5 };
-    if (f < 175) return { expr: 'stern', L: 'cross', R: 'cross', look: 0.6, tilt: 0 };
-    if (f < 210) return { expr: 'relief', L: 'hip', R: 'wave', look: 0.5, tilt: 2 };
-    return { expr: f < 252 ? 'grin' : 'laugh', L: 'up', R: 'thumb', look: 0, tilt: -2 };
+    if (f < 78) return { expr: f < 34 ? 'shock' : 'neutral', L: 'cheek', R: 'up', look: 0.4, tilt: -3 };
+    if (f < 168) return { expr: 'smile', L: 'hip', R: 'point', look: 0.8, tilt: 1.5 };
+    if (f < 330) return { expr: 'stern', L: 'cross', R: 'cross', look: 0.6, tilt: -1 };
+    if (f < 510) return { expr: f < 386 ? 'neutral' : 'relief', L: 'hip', R: 'wave', look: 0.6, tilt: 2 };
+    if (f < 720) return { expr: 'smile', L: 'hip', R: 'point', look: 0.85, tilt: 1 };
+    if (f < 790) return { expr: 'relief', L: 'hip', R: 'wave', look: 0.35, tilt: 2 };
+    if (f < 1005) return { expr: 'grin', L: 'up', R: 'point', look: 0.55, tilt: -1.5 };
+    if (f < 1105) return { expr: 'grin', L: 'wave', R: 'up', look: 0.25, tilt: -3 };
+    if (f < 1175) return { expr: f < 1135 ? 'stern' : 'grin', L: 'cross', R: 'thumb', look: 0.2, tilt: 1 };
+    return { expr: f < 1245 ? 'grin' : 'laugh', L: 'up', R: 'thumb', look: 0, tilt: -2 };
   }
 
   // ---- kamera: kunci per shot, glide smootherstep + creep ----
   const KEYS = [
-    { f: 0,   p: [-0.62, 1.92, 3.65], l: [-0.72, 1.42, -0.6] },
-    { f: 70,  p: [-0.3, 1.95, 4.5],   l: [-0.4, 1.5, -0.9] },
-    { f: 140, p: [0.05, 2.1, 6.3],   l: [0.05, 1.75, -1.6] },
-    { f: 210, p: [0.35, 2.3, 2.6],  l: [0.35, 2.3, -3.08] },
-    { f: 232, p: [-0.35, 1.92, 3.9], l: [-0.62, 1.5, -0.8] },
-    { f: 248, p: [-0.45, 1.9, 3.55], l: [-0.72, 1.45, -0.6] },
-    { f: 300, p: [-0.5, 1.9, 3.7],  l: [-0.68, 1.45, -0.7] },
+    { f: 0,    p: [-0.62, 1.92, 3.65], l: [-0.72, 1.42, -0.6] },
+    { f: 78,   p: [-0.3, 1.95, 4.55],  l: [-0.4, 1.5, -0.9] },
+    { f: 168,  p: [0.05, 2.1, 6.35],   l: [0.05, 1.75, -1.6] },
+    { f: 255,  p: [0.0, 2.12, 5.9],    l: [-0.05, 1.95, -2.0] },
+    { f: 330,  p: [-0.05, 2.2, 4.45],  l: [-0.02, 2.05, -2.7] },
+    { f: 510,  p: [0.0, 2.25, 3.85],   l: [0.05, 2.12, -3.08] },
+    { f: 615,  p: [0.04, 2.12, 3.65],  l: [0.08, 2.0, -3.08] },
+    { f: 720,  p: [0.0, 2.05, 4.0],    l: [0.02, 1.9, -2.6] },
+    { f: 790,  p: [-0.25, 1.98, 4.8],  l: [-0.25, 1.62, -1.2] },
+    { f: 905,  p: [0.05, 2.12, 6.35],  l: [0.0, 1.9, -1.8] },
+    { f: 1005, p: [-0.1, 2.0, 5.55],   l: [-0.05, 1.55, -1.0] },
+    { f: 1055, p: [0.15, 1.95, 5.35],  l: [0.05, 1.5, -0.8] },
+    { f: 1105, p: [-0.35, 1.92, 3.85], l: [-0.62, 1.5, -0.8] },
+    { f: 1175, p: [-0.45, 1.9, 3.5],   l: [-0.7, 1.45, -0.65] },
+    { f: 1245, p: [-0.2, 2.0, 4.7],    l: [-0.35, 1.65, -1.1] },
+    { f: 1320, p: [-0.42, 1.92, 3.9],  l: [-0.62, 1.5, -0.75] },
   ];
   function camAt(f) {
     let a = KEYS[0], b = KEYS[KEYS.length - 1];
@@ -315,12 +388,14 @@ export function createScene(canvas) {
 
   function renderFrame(f) {
     camAt(f);
-    // cahaya: hangat pagi -> netral -> lampu menyala di payoff
-    const warm = seg(f, 200, 245);
-    sun.intensity = lerp(2.4, 1.9, warm);
+    // cahaya per beat: pagi -> agak dingin saat ribet -> hangat contoh -> lampu payoff
+    const cool = seg(f, 168, 220) * (1 - seg(f, 330, 430));
+    const warm = seg(f, 1120, 1210);
+    sun.intensity = lerp(2.4, 1.95, cool) - warm * 0.15;
+    sun.color.set(cool > 0.5 ? '#d9e8ff' : '#ffe3b3');
     lampLight.intensity = warm * 14;
     lampBulb.material = M.lampGlow;
-    hemi.intensity = lerp(1.15, 1.02, warm);
+    hemi.intensity = lerp(1.15, 0.98, cool) + warm * 0.04;
 
     // karakter: idle, blink, bob, billboard yaw
     const pose = poseAt(f), id = idle(f, 3);
@@ -330,53 +405,122 @@ export function createScene(canvas) {
     T.romanFront(pen, OUTFIT, {
       expr: pose.expr, blink: blinkAt(f, 3), look: pose.look, seed: 5,
       L: pose.L, R: pose.R, tilt: pose.tilt + id.tilt, headTilt: id.headTilt,
-      bob: id.bob + (f >= 210 ? Math.abs(Math.sin((f - 210) * 0.22)) * 0.05 * (1 - ramp(f, 262, 292)) : 0),
+      bob: id.bob + (f >= 1175 ? Math.abs(Math.sin((f - 1175) * 0.2)) * 0.05 * (1 - ramp(f, 1275, 1312)) : 0),
       wv: f * 0.35,
     });
     charTex.needsUpdate = true;
-    const hop = f >= 210 ? Math.abs(Math.sin((f - 210) * 0.22)) * 0.07 * (1 - ramp(f, 262, 292)) : 0;
-    hero.position.y = 1.125 + hop;
-    hero.position.x = -0.92 + seg(f, 140, 210) * -0.55 + seg(f, 210, 248) * 0.55;
+    const hop = f >= 1175 ? Math.abs(Math.sin((f - 1175) * 0.2)) * 0.07 * (1 - ramp(f, 1275, 1312)) : 0;
+    const race = seg(f, 1005, 1095) * (1 - seg(f, 1095, 1135));
+    hero.position.y = 1.125 + hop + Math.abs(Math.sin(f * 0.32)) * 0.035 * race;
+    hero.position.x =
+      -0.92
+      - seg(f, 330, 430) * 0.08
+      + seg(f, 720, 800) * 0.08
+      + seg(f, 1005, 1095) * 0.62
+      - seg(f, 1095, 1150) * 0.62;
     blob.position.x = hero.position.x;
     blob.scale.x = 1 - hop * 1.6;
     hero.rotation.y = Math.atan2(camera.position.x - hero.position.x, camera.position.z - hero.position.z);
+    hero.rotation.z = -0.06 * race;
+
+    // kembaran kecil + speed lines hanya di beat pemula/profesional
+    const duoIn = back(ramp(f, 1000, 1024)) * (1 - seg(f, 1088, 1112));
+    hero2.visible = duoIn > 0.01;
+    blob2.visible = hero2.visible;
+    if (hero2.visible) {
+      const g2 = char2Canvas.getContext('2d');
+      g2.clearRect(0, 0, 600, 1000);
+      const id2 = idle(f, 8);
+      T.romanFront(new T.Pen(g2), { tunic: '#d97b6c', skin: '#e8b58c', hair: '#17120f' }, {
+        expr: f < 1045 ? 'neutral' : 'grin', blink: blinkAt(f, 8), look: 0.45, seed: 9,
+        L: 'wave', R: 'up', tilt: -2 + id2.tilt, headTilt: id2.headTilt,
+        bob: id2.bob + Math.abs(Math.sin(f * 0.36)) * 0.04, wv: f * 0.4,
+      });
+      char2Tex.needsUpdate = true;
+      hero2.position.set(
+        -0.18 + seg(f, 1005, 1095) * 0.62,
+        0.765 + Math.abs(Math.sin(f * 0.36)) * 0.045,
+        0.16);
+      hero2.scale.setScalar(Math.max(0.001, duoIn));
+      hero2.rotation.y = Math.atan2(camera.position.x - hero2.position.x, camera.position.z - hero2.position.z);
+      hero2.rotation.z = -0.05 * race;
+      blob2.position.set(hero2.position.x, 0.045, hero2.position.z);
+      blob2.scale.set(0.72, 0.4, 1);
+    }
+    speedLines.forEach((line, i) => {
+      line.visible = race > 0.08;
+      if (!line.visible) return;
+      const cycle = ((f * 0.09 + i * 0.37) % 1);
+      line.position.set(
+        hero.position.x - 0.55 - cycle * 1.05,
+        0.75 + (i % 5) * 0.3 + Math.sin(f * 0.2 + i) * 0.025,
+        0.22 - (i % 3) * 0.12);
+      line.scale.x = 0.55 + cycle * 1.15;
+      line.material.opacity = race * (1 - cycle) * 0.85;
+    });
 
     drawBoard(f);
-    indentGuide.visible = f > 170;
-    indentGuide.scale.y = 0.2 + seg(f, 178, 205) * 0.8;
-    indentGuide.position.y = -0.28 - (1 - seg(f, 178, 205)) * 0.2;
+    indentGuides.forEach((guide, i) => {
+      const at = [386, 640, 684][i];
+      const p = seg(f, at, at + 42);
+      guide.visible = p > 0;
+      guide.scale.y = 0.2 + p * 0.8;
+    });
 
     // kartu "?" hook
-    const qIn = back(ramp(f, 8, 26)), qOut = seg(f, 62, 78);
+    const qIn = back(ramp(f, 8, 26)), qOut = seg(f, 70, 92);
     qCard.visible = qOut < 1;
     qCard.position.set(-0.12, 2.48 + Math.sin(f * 0.16) * 0.05 + qOut * 1.3, -0.4);
     qCard.scale.setScalar(Math.max(0.001, qIn * (1 - qOut * 0.4)));
     qCard.rotation.z = Math.sin(f * 0.13) * 0.14;
     qCard.rotation.y = hero.rotation.y;
 
-    // { } ; masuk di beat 3, disilang lalu disapu keluar
+    // { } ; + deklarasi tipe menumpuk, disilang lalu disapu keluar
     const syms = [
-      { m: braceL, x: -0.3, y: 2.7, d: 0 }, { m: braceR, x: 1.5, y: 2.7, d: 7 },
-      { m: semi, x: 0.62, y: 3.18, d: 14 },
+      { m: braceL, x: -0.42, y: 2.66, d: 0 }, { m: braceR, x: 1.08, y: 2.66, d: 18 },
+      { m: semi, x: 0.28, y: 3.02, d: 48 },
+      { m: typeInt, x: -0.55, y: 3.22, d: 82 }, { m: typeString, x: 1.05, y: 3.24, d: 104 },
     ];
     syms.forEach((s, i) => {
-      const inn = back(ramp(f, 140 + s.d, 156 + s.d));
-      const sweep = seg(f, 182 + s.d, 204 + s.d);
+      const inn = back(ramp(f, 184 + s.d, 204 + s.d));
+      const sweep = seg(f, 342 + s.d * 0.35, 392 + s.d * 0.35);
       s.m.visible = inn > 0 && sweep < 1;
       s.m.position.set(s.x + sweep * (i === 0 ? -3.4 : 3.4),
         s.y + Math.sin(f * 0.18 + i * 2) * 0.045 - sweep * sweep * 1.6, -2.15);
       s.m.scale.setScalar(Math.max(0.001, inn));
       s.m.rotation.z = Math.sin(f * 0.15 + i) * 0.1 + sweep * (i === 0 ? -2.4 : 2.4);
       s.m.rotation.y = Math.atan2(camera.position.x - s.m.position.x, camera.position.z - s.m.position.z);
-      const cr = crosses[i], crIn = ramp(f, 168 + s.d, 176 + s.d);
+      const cr = crosses[i], crIn = ramp(f, 322 + s.d * 0.25, 338 + s.d * 0.25);
       cr.visible = crIn > 0 && sweep < 0.25;
       cr.position.copy(s.m.position); cr.position.z += 0.06;
-      cr.scale.setScalar(Math.max(0.001, back(crIn)));
+      cr.scale.setScalar(Math.max(0.001, back(crIn) * (i >= 3 ? 1.25 : 1)));
       cr.rotation.y = s.m.rotation.y;
     });
 
+    // kartu kegunaan: web, data, AI, otomatisasi
+    useCards.forEach((card, i) => {
+      const inn = back(ramp(f, card.at, card.at + 24));
+      const out = seg(f, 982 + i * 8, 1012 + i * 8);
+      card.m.visible = inn > 0 && out < 1;
+      card.m.position.set(
+        card.x + Math.sin(f * 0.035 + i * 1.7) * 0.05,
+        card.y + Math.sin(f * 0.11 + i * 2.1) * 0.055 + out * 1.15,
+        -2.35 - (i % 2) * 0.15);
+      card.m.scale.setScalar(Math.max(0.001, inn * (1 - out * 0.35)));
+      card.m.rotation.z = Math.sin(f * 0.09 + i) * 0.045;
+      card.m.rotation.y = Math.atan2(camera.position.x - card.m.position.x, camera.position.z - card.m.position.z);
+    });
+
+    // centang "bukan karena lemah"
+    const checkIn = back(ramp(f, 1128, 1152)) * (1 - seg(f, 1195, 1225));
+    checkCard.visible = checkIn > 0.01;
+    checkCard.position.set(0.18, 2.92 + Math.sin(f * 0.15) * 0.045, -1.45);
+    checkCard.scale.setScalar(Math.max(0.001, checkIn));
+    checkCard.rotation.y = hero.rotation.y;
+    checkCard.rotation.z = Math.sin(f * 0.12) * 0.07;
+
     // tombol play payoff
-    const pIn = back(ramp(f, 216, 234));
+    const pIn = back(ramp(f, 1218, 1242));
     play.visible = pIn > 0;
     play.position.set(0.18, 2.98 + Math.sin(f * 0.14) * 0.05, -1.7);
     play.scale.setScalar(Math.max(0.001, pIn * (1 + Math.sin(f * 0.3) * 0.06)));
@@ -384,11 +528,11 @@ export function createScene(canvas) {
     play.rotation.z = Math.sin(f * 0.11) * 0.08;
 
     // bintang + debu + tanaman bergoyang
-    const starT = ramp(f, 222, 300);
+    const starT = ramp(f, 1228, 1320);
     stars.forEach((s) => {
       s.visible = starT > 0;
       if (!s.visible) return;
-      const u = s.userData, tt = (f - 222) / 30;
+      const u = s.userData, tt = (f - 1228) / 30;
       s.position.set(hero.position.x + Math.cos(u.a + tt * u.sp) * u.r,
         u.h + Math.sin(tt * 2.2 + u.ph) * 0.22, -0.7 + Math.sin(u.a + tt * u.sp) * u.r * 0.45);
       s.rotation.set(f * 0.06 + u.ph, f * 0.08, 0);

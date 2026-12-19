@@ -7,7 +7,10 @@ import captions from './captions.json';
 type Word = {w: string; s: number; e: number};
 type Phrase = {text: string; s: number; e: number; words: Word[]};
 const PHRASES = captions as Phrase[];
-const GOLD = new Set(['Python', 'simpel?', 'manusia.', 'kurawal,', 'koma.', 'Indentasi', 'jalan!']);
+const GOLD = new Set([
+  'Python', 'simpel?', 'manusia,', 'kurawal,', 'koma,', 'indentasi', 'print', 'if', 'for', 'def',
+  'web,', 'data,', 'AI,', 'Pemula', 'profesional', 'lemah.', 'manusia', 'sedikit,', 'banyak!',
+]);
 
 export const Video: React.FC = () => {
   const frame = useCurrentFrame();
@@ -17,10 +20,11 @@ export const Video: React.FC = () => {
 
   useEffect(() => {
     if (!canvasRef.current) return;
-    if (!sceneRef.current) sceneRef.current = createScene(canvasRef.current);
+    const scene = sceneRef.current ?? createScene(canvasRef.current);
+    sceneRef.current = scene;
     const handle = delayRender(`frame-${frame}`);
     try {
-      sceneRef.current.renderFrame(frame);
+      scene.renderFrame(frame);
     } finally {
       continueRender(handle);
     }
@@ -28,7 +32,7 @@ export const Video: React.FC = () => {
 
   const t = frame / 30;
   const phrase = PHRASES.find((p) => t >= p.s - 0.12 && t <= p.e + 0.35);
-  const titleIn = Math.min(1, Math.max(0, frame / 14));
+  const titleIn = Math.min(1, 0.55 + frame / 20);
 
   return (
     <AbsoluteFill style={{backgroundColor: '#f2dfc4', fontFamily: 'system-ui, sans-serif'}}>
@@ -45,7 +49,7 @@ export const Video: React.FC = () => {
       <div
         style={{
           position: 'absolute', top: 74, left: 0, right: 0, textAlign: 'center',
-          opacity: frame < 96 ? titleIn : Math.max(0, 1 - (frame - 96) / 16),
+          opacity: frame < 150 ? titleIn : Math.max(0, 1 - (frame - 150) / 18),
           transform: `translateY(${(1 - titleIn) * -26}px) scale(${0.92 + titleIn * 0.08})`,
         }}
       >
@@ -64,13 +68,13 @@ export const Video: React.FC = () => {
       {phrase ? (
         <div
           style={{
-            position: 'absolute', bottom: 150, left: 40, right: 40, textAlign: 'center',
+            position: 'absolute', bottom: 128, left: 36, right: 36, textAlign: 'center',
           }}
         >
           <span
             style={{
               display: 'inline-block', background: 'rgba(36,23,38,0.82)',
-              borderRadius: 24, padding: '16px 30px', fontSize: 50, fontWeight: 800,
+              borderRadius: 24, padding: '15px 28px', fontSize: 46, fontWeight: 800,
               lineHeight: 1.25,
             }}
           >
@@ -84,8 +88,8 @@ export const Video: React.FC = () => {
                     color: active ? '#f2c14e' : GOLD.has(w.w) && spoken ? '#ffd98a' : '#ffffff',
                     opacity: spoken ? 1 : 0.45,
                     display: 'inline-block',
-                    transform: active ? 'scale(1.14)' : 'scale(1)',
-                    marginRight: i < phrase.words.length - 1 ? 24 : 0,
+                    transform: active ? 'scale(1.07)' : 'scale(1)',
+                    marginRight: i < phrase.words.length - 1 ? 30 : 0,
                   }}
                 >
                   {w.w}
