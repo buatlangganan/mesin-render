@@ -1,0 +1,1 @@
+Kenapa kode Python simpel? Karena dibaca seperti bahasa manusia. Tanpa kurung kurawal, tanpa titik koma. Indentasi rapi, langsung jalan!
