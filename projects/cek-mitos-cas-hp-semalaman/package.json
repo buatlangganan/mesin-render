@@ -1,0 +1,11 @@
+{
+  "name": "cek-mitos-cas-hp-semalaman",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.49.1"
+  }
+}
