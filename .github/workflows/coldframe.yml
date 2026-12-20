@@ -1,0 +1,34 @@
+# coldframe: render Remotion paralel di banyak mesin GitHub sekaligus.
+# Sumber: https://github.com/Razee4315/coldframe (MIT)
+# Jalankan dari tab Actions -> coldframe -> Run workflow, isi nama proyek
+# (folder di projects/) dan id komposisinya. Hasil MP4 jadi artifact run.
+# Catatan: proyek butuh package-lock.json tercommit agar coldframe jalan.
+
+name: coldframe
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Nama proyek (folder di projects/)
+        required: true
+      composition:
+        description: Composition id
+        required: true
+      chunks:
+        description: Mesin paralel (1-20)
+        default: "8"
+      output-name:
+        description: Nama file MP4 hasil (opsional)
+        default: ""
+
+jobs:
+  render:
+    uses: Razee4315/coldframe/.github/workflows/render.yml@v1
+    with:
+      composition: ${{ inputs.composition }}
+      chunks: ${{ fromJSON(inputs.chunks) }}
+      project-dir: projects/${{ inputs.project }}
+      output-name: ${{ inputs.output-name }}
+      gl: swangle
+      extra-args: --crf=17
