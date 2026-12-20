@@ -1,0 +1,15 @@
+{
+  "name": "semua-orang-mendengar-pikiranmu",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "still": "remotion still src/index.ts SemuaOrangMendengarPikiranmu",
+    "render": "remotion render src/index.ts SemuaOrangMendengarPikiranmu out/Semua-Orang-Mendengar-Pikiranmu.mp4 --codec=h264 --crf=17"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.0"
+  }
+}
