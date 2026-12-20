@@ -433,13 +433,13 @@ export function createScene(canvas) {
     blob.rotation.x = -Math.PI / 2; blob.scale.y = 0.55; scene.add(blob);
     return { canvas: c, tex, mesh, blob, h };
   };
-  const hero = mkChar(1.35, 2.25);
-  const montir = mkChar(1.2, 2.0);
+  const hero = mkChar(1.5, 2.25);
+  const montir = mkChar(1.34, 2.0);
   const HERO_OUTFIT = { tunic: '#c85a2a', skin: '#f5c9a0', hair: '#2b211c' };
   const MONTIR_OUTFIT = { tunic: '#147d8a', skin: '#e8b58c', hair: '#17120f' };
   const CROWD_COLS = ['#d9534f', '#147d8a', '#4d8a3a', '#e58bb1', '#f2c14e', '#7a5fb0', '#e8842c', '#3a7bd5'];
   const crowd = CROWD_COLS.map((col, i) => {
-    const ch = mkChar(0.8, 1.33);
+    const ch = mkChar(0.9, 1.33);
     ch.outfit = { tunic: col, skin: ['#f5c9a0', '#e8b58c', '#c98d64'][i % 3], hair: '#241a14' };
     ch.seed = 20 + i * 3;
     ch.home = [-2.45 + i * 0.7, 0.45 - (i % 2) * 0.5];
@@ -493,15 +493,137 @@ export function createScene(canvas) {
     camera.lookAt(lerp(a.l[0], b.l[0], t), lerp(a.l[1], b.l[1], t), lerp(a.l[2], b.l[2], t));
     camera.rotation.z += Math.sin(f * 0.013) * 0.004;
   }
+  // Karakter 2D BIASA berbadan penuh (bukan stickman/anime/chibi):
+  // torso lebar hoodie, lengan tebal bertangan, kaki tebal bercelana + sepatu,
+  // kepala proporsional berambut. Pose/ekspresi mengikuti antarmuka lama.
+  const CHAR_INK = '#33231a';
+  const PANTS = ['#33506e', '#4a3b5c', '#37503c', '#5c3a3a', '#2f4f4f', '#54432a', '#3d3d55', '#6e4630'];
   const drawChar = (ch, f, outfit, pose, seed) => {
     const g = ch.canvas.getContext('2d');
     g.clearRect(0, 0, 600, 1000);
     const id = idle(f, seed);
-    T.romanFront(new T.Pen(g), outfit, {
-      expr: pose.expr, blink: blinkAt(f, seed), look: pose.look, seed,
-      L: pose.L, R: pose.R, tilt: pose.tilt + id.tilt, headTilt: id.headTilt,
-      bob: id.bob + (pose.hop || 0), wv: f * 0.35,
-    });
+    const bob = (id.bob + (pose.hop || 0)) * 60;
+    g.save();
+    g.translate(300, 965 - bob);
+    g.rotate(((pose.tilt || 0) + id.tilt) * Math.PI / 180 * 0.6);
+    g.translate(-300, -965);
+    const hoodie = outfit.tunic, skin = outfit.skin, hair = outfit.hair;
+    const pants = outfit.pants || PANTS[Math.abs(seed) % PANTS.length];
+    const limb = (x1, y1, x2, y2, w, col) => {
+      g.lineCap = 'round';
+      g.strokeStyle = CHAR_INK; g.lineWidth = w + 14;
+      g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+      g.strokeStyle = col; g.lineWidth = w;
+      g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+    };
+    const blob = (x, y, rx, ry, col, lw = 9) => {
+      g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      g.fillStyle = col; g.fill();
+      g.strokeStyle = CHAR_INK; g.lineWidth = lw; g.stroke();
+    };
+    const rrect = (x, y, w, h, r, col, lw = 9) => {
+      g.beginPath(); g.roundRect(x, y, w, h, r);
+      g.fillStyle = col; g.fill();
+      g.strokeStyle = CHAR_INK; g.lineWidth = lw; g.stroke();
+    };
+    // kaki bercelana tebal + sepatu
+    limb(248, 600, 232, 862, 86, pants);
+    limb(352, 600, 368, 862, 86, pants);
+    blob(222, 892, 62, 30, '#f4f1ea'); blob(378, 892, 62, 30, '#f4f1ea');
+    g.fillStyle = hoodie;
+    g.beginPath(); g.ellipse(222, 884, 58, 16, 0, Math.PI, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(378, 884, 58, 16, 0, Math.PI, Math.PI * 2); g.fill();
+    // titik tangan per pose (bahu di 192/408, 392)
+    const wave = Math.sin(f * 0.35 + seed) * 26;
+    const handAt = (side, kind) => {
+      const s = side === 'L' ? -1 : 1, sx = 300 + s * 108;
+      switch (kind) {
+        case 'up': return [sx + s * 78, 205];
+        case 'wave': return [sx + s * 88 + wave * s, 195];
+        case 'point': return [sx + s * 146, 385];
+        case 'thumb': return [sx + s * 82, 478];
+        case 'cheek': return [300 + s * 92, 292];
+        case 'hip': return [300 + s * 118, 560];
+        case 'cross': return [300 - s * 62, 505];
+        default: return [sx + s * 52, 600];
+      }
+    };
+    const arm = (side, kind) => {
+      const s = side === 'L' ? -1 : 1;
+      const [hx, hy] = handAt(side, kind);
+      const ex = (300 + s * 108 + hx) / 2 + s * (kind === 'hip' ? 52 : 20);
+      const ey = (392 + hy) / 2 + (kind === 'cross' ? 34 : 12);
+      limb(300 + s * 108, 392, ex, ey, 64, hoodie);       // lengan atas bersleeve hoodie
+      limb(ex, ey, hx, hy, 54, hoodie);                    // lengan bawah tetap tebal
+      blob(hx, hy, 31, 31, skin, 8);                       // tangan
+      if (kind === 'thumb') blob(hx + s * 6, hy - 36, 13, 22, skin, 7);
+      if (kind === 'point') limb(hx, hy, hx + s * 40, hy - 4, 17, skin);
+    };
+    arm('L', pose.L || 'hang');
+    // torso hoodie lebar
+    g.beginPath();
+    g.moveTo(196, 352);
+    g.quadraticCurveTo(300, 318, 404, 352);
+    g.quadraticCurveTo(428, 500, 414, 640);
+    g.quadraticCurveTo(300, 668, 186, 640);
+    g.quadraticCurveTo(172, 500, 196, 352);
+    g.closePath();
+    g.fillStyle = hoodie; g.fill();
+    g.strokeStyle = CHAR_INK; g.lineWidth = 10; g.stroke();
+    rrect(238, 548, 124, 78, 20, hoodie, 8);               // kantong kanguru
+    g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 7;   // resleting
+    g.beginPath(); g.moveTo(300, 372); g.lineTo(300, 540); g.stroke();
+    g.strokeStyle = '#fff6e8'; g.lineWidth = 9; g.lineCap = 'round'; // tali hoodie
+    g.beginPath(); g.moveTo(276, 368); g.lineTo(268, 428); g.stroke();
+    g.beginPath(); g.moveTo(324, 368); g.lineTo(332, 428); g.stroke();
+    arm('R', pose.R || 'hang');
+    // leher + kepala proporsional
+    rrect(272, 300, 56, 62, 16, skin, 8);
+    g.save();
+    g.translate(300, 215); g.rotate(id.headTilt * Math.PI / 180);
+    blob(0, 0, 104, 112, skin, 10);
+    blob(-104, 8, 18, 26, skin, 7); blob(104, 8, 18, 26, skin, 7); // telinga
+    // rambut: tutup atas + poni bergelombang
+    g.beginPath();
+    g.ellipse(0, -38, 108, 82, 0, Math.PI * 0.98, Math.PI * 2.02);
+    g.quadraticCurveTo(72, -52, 44, -34);
+    g.quadraticCurveTo(16, -58, -14, -36);
+    g.quadraticCurveTo(-46, -60, -74, -36);
+    g.quadraticCurveTo(-100, -52, -108, -38);
+    g.closePath();
+    g.fillStyle = hair; g.fill();
+    g.strokeStyle = CHAR_INK; g.lineWidth = 8; g.stroke();
+    // wajah
+    const look = (pose.look || 0) * 12;
+    const blink = blinkAt(f, seed);
+    const eyeH = Math.max(2.5, 17 * (1 - blink));
+    const expr = pose.expr || 'neutral';
+    blob(-40 + look, 6, 13, eyeH, '#241a14', 0.1);
+    blob(40 + look, 6, 13, eyeH, '#241a14', 0.1);
+    if (blink < 0.5) { blob(-36 + look, 0, 4.5, 4.5, '#ffffff', 0.1); blob(44 + look, 0, 4.5, 4.5, '#ffffff', 0.1); }
+    g.strokeStyle = CHAR_INK; g.lineWidth = 8; g.lineCap = 'round';
+    const browY = expr === 'shock' ? -34 : expr === 'stern' ? -18 : -26;
+    const browTilt = expr === 'stern' ? 12 : expr === 'shock' ? -6 : 3;
+    g.beginPath(); g.moveTo(-58 + look, browY - browTilt); g.lineTo(-24 + look, browY + browTilt); g.stroke();
+    g.beginPath(); g.moveTo(58 + look, browY - browTilt); g.lineTo(24 + look, browY + browTilt); g.stroke();
+    g.lineWidth = 6; // hidung
+    g.beginPath(); g.moveTo(2 + look, 22); g.quadraticCurveTo(10 + look, 36, 0 + look, 42); g.stroke();
+    g.fillStyle = 'rgba(240,130,110,0.45)'; // pipi
+    g.beginPath(); g.ellipse(-66, 44, 17, 10, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(66, 44, 17, 10, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = CHAR_INK; g.lineWidth = 8;
+    if (expr === 'shock') blob(look, 66, 17, 22, '#7a3428', 7);
+    else if (expr === 'laugh' || expr === 'grin') {
+      g.beginPath(); g.ellipse(look, 56, 34, expr === 'laugh' ? 30 : 22, 0, 0, Math.PI);
+      g.closePath(); g.fillStyle = '#7a3428'; g.fill(); g.stroke();
+      g.fillStyle = '#ffffff'; g.fillRect(look - 30, 54, 60, 11);
+    } else if (expr === 'stern') {
+      g.beginPath(); g.moveTo(-24 + look, 70); g.quadraticCurveTo(look, 60, 24 + look, 70); g.stroke();
+    } else {
+      g.beginPath(); g.arc(look, 48, 26, Math.PI * 0.15, Math.PI * 0.85); g.stroke();
+    }
+    g.restore();
+    g.restore();
     ch.tex.needsUpdate = true;
   };
   const faceCam = (mesh) => {
