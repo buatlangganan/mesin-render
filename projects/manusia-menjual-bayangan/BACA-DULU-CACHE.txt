@@ -1,0 +1,55 @@
+RENDER TANPA DOWNLOAD ULANG
+============================
+
+Masalah lama: tiap ekstrak zip proyek baru lalu klik render.bat,
+dia download lagi keperluan rendernya (npm install Remotion
+sekitar 521 MB termasuk Chrome-nya, atau install faster-whisper
+di .venv baru), padahal folder proyek sebelumnya sudah punya.
+
+Sekarang semua proyek memakai satu folder cache bersama:
+
+    C:\Users\<nama-kamu>\MuseRenderCache
+
+Isinya download-an yang dipakai bergantian:
+- node\remotion4          Remotion + React + Chrome Remotion
+- node\remotion4-plus     Remotion + captions/whisper-cpp
+- node\playwright-core    playwright-core (kartun/roblox/lirik)
+- venv-faster-whisper     Python faster-whisper (faceless/kliping)
+- npm-cache, pip-cache    cache paket npm/pip
+
+JANGAN hapus folder MuseRenderCache. Itu gudangnya.
+Folder proyek lama boleh dihapus setelah cache terisi.
+
+CARA KERJA (otomatis, kamu tetap cuma klik render.bat)
+--------------------------------------------------------
+1. Cache sudah ada -> langsung dipakai, tidak download.
+2. Cache kosong tapi folder proyek lama di Downloads/Documents/
+   Desktop/sebelah folder ini punya download-an yang cocok ->
+   ketemu sendiri, disalin sekali ke cache, tanpa download.
+   Menyalin 500 MB di disk sendiri biasanya di bawah semenit.
+3. Dua-duanya tidak ada -> render pertama download sekali
+   seperti biasa, lalu otomatis disimpan ke cache. Itu terakhir
+   kalinya download untuk jenis proyek itu.
+
+Model Whisper (+-500 MB) dari dulu sudah tersimpan bersama di
+C:\Users\<nama-kamu>\.cache\huggingface, jadi tidak diunduh
+ulang antar proyek faceless/kliping.
+
+UNTUK FOLDER LAMA YANG SUDAH DIEKSTRAK (tanpa download zip lagi)
+-----------------------------------------------------------------
+1. Salin 3 file ini ke folder proyek lama (yang ada render.bat):
+   pasang-cache.bat, muse-cache.bat, render-baru.bat
+2. Klik dua kali pasang-cache.bat sekali saja.
+3. Setelah itu klik render.bat seperti biasa.
+
+UNTUK ZIP BARU
+--------------
+Zip render versi baru sudah berisi render.bat versi cache +
+render-asli.bat + muse-cache.bat. Ekstrak, klik render.bat,
+selesai. Jangan hapus muse-cache.bat dan render-asli.bat
+dari folder proyek.
+
+Catatan: node_modules/.venv di folder proyek sekarang berupa
+junction (pintasan folder) ke MuseRenderCache. Menghapus folder
+proyek lewat Explorer biasa itu aman. Jangan pakai perintah
+rmdir /s ke node_modules/.venv junction.
