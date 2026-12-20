@@ -1,0 +1,1 @@
+{"dependencies":{"@remotion/cli":"^4.0.0","react":"18.3.1","react-dom":"18.3.1","remotion":"4.0.0"},"name":"rumah-yang-selalu-menungguku-manusia","private":true,"scripts":{"render":"remotion render src/index.ts RumahYangSelaluMenungguku out/Rumah-Yang-Selalu-Menungguku.mp4 --codec=h264 --crf=17","still":"remotion still src/index.ts RumahYangSelaluMenungguku"},"version":"1.0.0"}
