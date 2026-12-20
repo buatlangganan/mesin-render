@@ -421,7 +421,7 @@ export function createScene(canvas) {
     scene.add(d); dust.push(d);
   }
 
-  // ---- karakter 2D biasa: hero + montir + kerumunan kecil ----
+  // ---- karakter 2D ANIME proporsi normal: hero + montir + kerumunan ----
   const mkChar = (w, h) => {
     const c = document.createElement('canvas'); c.width = 600; c.height = 1000;
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
@@ -435,12 +435,16 @@ export function createScene(canvas) {
   };
   const hero = mkChar(1.5, 2.25);
   const montir = mkChar(1.34, 2.0);
-  const HERO_OUTFIT = { tunic: '#c85a2a', skin: '#f5c9a0', hair: '#2b211c' };
-  const MONTIR_OUTFIT = { tunic: '#147d8a', skin: '#e8b58c', hair: '#17120f' };
+  const HERO_OUTFIT = { tunic: '#c85a2a', skin: '#ffe3d3', hair: '#4a2c1a', hairHi: '#8a5a34', eye: '#7a4a1e', style: 0 };
+  const MONTIR_OUTFIT = { tunic: '#147d8a', skin: '#f5c9a0', hair: '#1c1c26', hairHi: '#4a4a66', eye: '#2a4a7a', style: 1 };
   const CROWD_COLS = ['#d9534f', '#147d8a', '#4d8a3a', '#e58bb1', '#f2c14e', '#7a5fb0', '#e8842c', '#3a7bd5'];
   const crowd = CROWD_COLS.map((col, i) => {
     const ch = mkChar(0.9, 1.33);
-    ch.outfit = { tunic: col, skin: ['#f5c9a0', '#e8b58c', '#c98d64'][i % 3], hair: '#241a14' };
+    ch.outfit = { tunic: col, skin: ['#ffe3d3', '#f5c9a0', '#e8b58c'][i % 3],
+      hair: ['#2b211c', '#7a3b1e', '#1fb6a6', '#e58bb1', '#f2a03c', '#9b7ede', '#3a4a7d', '#c23b4e'][i],
+      hairHi: ['#5a4636', '#b06a3a', '#7fe8dc', '#ffb3d1', '#ffd98a', '#c9b3f5', '#7a90c9', '#ff8fa0'][i],
+      eye: ['#7a4a1e', '#2a4a7a', '#0e8a7d', '#a03a5e', '#7a4a1e', '#5f439e', '#2a4a7a', '#7a2a2a'][i],
+      style: i % 3 };
     ch.seed = 20 + i * 3;
     ch.home = [-2.45 + i * 0.7, 0.45 - (i % 2) * 0.5];
     return ch;
@@ -493,9 +497,9 @@ export function createScene(canvas) {
     camera.lookAt(lerp(a.l[0], b.l[0], t), lerp(a.l[1], b.l[1], t), lerp(a.l[2], b.l[2], t));
     camera.rotation.z += Math.sin(f * 0.013) * 0.004;
   }
-  // Karakter 2D BIASA berbadan penuh (bukan stickman/anime/chibi):
-  // torso lebar hoodie, lengan tebal bertangan, kaki tebal bercelana + sepatu,
-  // kepala proporsional berambut. Pose/ekspresi mengikuti antarmuka lama.
+  // Karakter 2D ANIME proporsi NORMAL (bukan chibi/bean-head/stickman):
+  // mata anime besar berkilau, rambut berlayer poni lancip, dagu runcing,
+  // badan normal hoodie, lengan/kaki normal bertangan + sepatu.
   const CHAR_INK = '#33231a';
   const PANTS = ['#33506e', '#4a3b5c', '#37503c', '#5c3a3a', '#2f4f4f', '#54432a', '#3d3d55', '#6e4630'];
   const drawChar = (ch, f, outfit, pose, seed) => {
@@ -527,16 +531,16 @@ export function createScene(canvas) {
       g.strokeStyle = CHAR_INK; g.lineWidth = lw; g.stroke();
     };
     // kaki bercelana tebal + sepatu
-    limb(248, 600, 232, 862, 86, pants);
-    limb(352, 600, 368, 862, 86, pants);
-    blob(222, 892, 62, 30, '#f4f1ea'); blob(378, 892, 62, 30, '#f4f1ea');
+    limb(256, 600, 240, 862, 68, pants);
+    limb(344, 600, 360, 862, 68, pants);
+    blob(230, 892, 56, 28, '#f4f1ea'); blob(370, 892, 56, 28, '#f4f1ea');
     g.fillStyle = hoodie;
-    g.beginPath(); g.ellipse(222, 884, 58, 16, 0, Math.PI, Math.PI * 2); g.fill();
-    g.beginPath(); g.ellipse(378, 884, 58, 16, 0, Math.PI, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(230, 884, 52, 15, 0, Math.PI, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(370, 884, 52, 15, 0, Math.PI, Math.PI * 2); g.fill();
     // titik tangan per pose (bahu di 192/408, 392)
     const wave = Math.sin(f * 0.35 + seed) * 26;
     const handAt = (side, kind) => {
-      const s = side === 'L' ? -1 : 1, sx = 300 + s * 108;
+      const s = side === 'L' ? -1 : 1, sx = 300 + s * 96;
       switch (kind) {
         case 'up': return [sx + s * 78, 205];
         case 'wave': return [sx + s * 88 + wave * s, 195];
@@ -551,22 +555,22 @@ export function createScene(canvas) {
     const arm = (side, kind) => {
       const s = side === 'L' ? -1 : 1;
       const [hx, hy] = handAt(side, kind);
-      const ex = (300 + s * 108 + hx) / 2 + s * (kind === 'hip' ? 52 : 20);
+      const ex = (300 + s * 96 + hx) / 2 + s * (kind === 'hip' ? 52 : 20);
       const ey = (392 + hy) / 2 + (kind === 'cross' ? 34 : 12);
-      limb(300 + s * 108, 392, ex, ey, 64, hoodie);       // lengan atas bersleeve hoodie
-      limb(ex, ey, hx, hy, 54, hoodie);                    // lengan bawah tetap tebal
-      blob(hx, hy, 31, 31, skin, 8);                       // tangan
+      limb(300 + s * 96, 392, ex, ey, 52, hoodie);       // lengan atas bersleeve hoodie
+      limb(ex, ey, hx, hy, 44, hoodie);                    // lengan bawah tetap tebal
+      blob(hx, hy, 27, 27, skin, 7);                       // tangan
       if (kind === 'thumb') blob(hx + s * 6, hy - 36, 13, 22, skin, 7);
       if (kind === 'point') limb(hx, hy, hx + s * 40, hy - 4, 17, skin);
     };
     arm('L', pose.L || 'hang');
     // torso hoodie lebar
     g.beginPath();
-    g.moveTo(196, 352);
-    g.quadraticCurveTo(300, 318, 404, 352);
-    g.quadraticCurveTo(428, 500, 414, 640);
-    g.quadraticCurveTo(300, 668, 186, 640);
-    g.quadraticCurveTo(172, 500, 196, 352);
+    g.moveTo(212, 352);
+    g.quadraticCurveTo(300, 322, 388, 352);
+    g.quadraticCurveTo(406, 500, 396, 640);
+    g.quadraticCurveTo(300, 664, 204, 640);
+    g.quadraticCurveTo(194, 500, 212, 352);
     g.closePath();
     g.fillStyle = hoodie; g.fill();
     g.strokeStyle = CHAR_INK; g.lineWidth = 10; g.stroke();
@@ -577,50 +581,92 @@ export function createScene(canvas) {
     g.beginPath(); g.moveTo(276, 368); g.lineTo(268, 428); g.stroke();
     g.beginPath(); g.moveTo(324, 368); g.lineTo(332, 428); g.stroke();
     arm('R', pose.R || 'hang');
-    // leher + kepala proporsional
-    rrect(272, 300, 56, 62, 16, skin, 8);
+    // leher + wajah ANIME (dagu runcing, mata besar berkilau)
+    const hairHi = outfit.hairHi || '#6a4a34', eyeCol = outfit.eye || '#7a4a1e';
+    const style = outfit.style || 0;
+    rrect(278, 300, 44, 66, 14, skin, 7);
     g.save();
-    g.translate(300, 215); g.rotate(id.headTilt * Math.PI / 180);
-    blob(0, 0, 104, 112, skin, 10);
-    blob(-104, 8, 18, 26, skin, 7); blob(104, 8, 18, 26, skin, 7); // telinga
-    // rambut: tutup atas + poni bergelombang
+    g.translate(300, 212); g.rotate(id.headTilt * Math.PI / 180);
+    // rambut belakang samping (layer jatuh di sisi wajah)
     g.beginPath();
-    g.ellipse(0, -38, 108, 82, 0, Math.PI * 0.98, Math.PI * 2.02);
-    g.quadraticCurveTo(72, -52, 44, -34);
-    g.quadraticCurveTo(16, -58, -14, -36);
-    g.quadraticCurveTo(-46, -60, -74, -36);
-    g.quadraticCurveTo(-100, -52, -108, -38);
-    g.closePath();
-    g.fillStyle = hair; g.fill();
+    g.moveTo(-102, -70); g.quadraticCurveTo(-122, 40, -104, 128);
+    g.quadraticCurveTo(-84, 96, -80, 40); g.lineTo(-78, -60); g.closePath();
+    g.moveTo(102, -70); g.quadraticCurveTo(122, 40, 104, 128);
+    g.quadraticCurveTo(84, 96, 80, 40); g.lineTo(78, -60); g.closePath();
+    g.fillStyle = hair; g.fill(); g.strokeStyle = CHAR_INK; g.lineWidth = 7; g.stroke();
+    // wajah dagu runcing
+    g.beginPath();
+    g.moveTo(-96, -62);
+    g.quadraticCurveTo(-100, 52, -48, 112);
+    g.quadraticCurveTo(0, 146, 48, 112);
+    g.quadraticCurveTo(100, 52, 96, -62);
+    g.quadraticCurveTo(0, -128, -96, -62);
+    g.closePath(); g.fillStyle = skin; g.fill();
     g.strokeStyle = CHAR_INK; g.lineWidth = 8; g.stroke();
-    // wajah
-    const look = (pose.look || 0) * 12;
+    blob(-98, 22, 14, 22, skin, 6); blob(98, 22, 14, 22, skin, 6); // telinga
+    // poni anime berlayer lancip (3 variasi gaya)
+    const spikes = style === 1
+      ? [[-108,-28],[-84,-66],[-56,-18],[-30,-74],[-4,-22],[22,-78],[48,-20],[74,-70],[108,-30]]
+      : style === 2
+      ? [[-108,-20],[-78,-58],[-48,-30],[-18,-66],[10,-26],[40,-70],[68,-28],[92,-60],[108,-22]]
+      : [[-108,-34],[-80,-52],[-52,-12],[-24,-64],[4,-16],[32,-68],[58,-14],[84,-56],[108,-34]];
+    g.beginPath();
+    g.moveTo(-110, 6);
+    g.quadraticCurveTo(-116, -118, 0, -128);
+    g.quadraticCurveTo(116, -118, 110, 6);
+    for (let i = spikes.length - 1; i >= 0; i--) {
+      const [sx2, sy2] = spikes[i];
+      g.lineTo(sx2, sy2 + 44);
+      if (i > 0) g.quadraticCurveTo((sx2 + spikes[i-1][0]) / 2, Math.min(sy2, spikes[i-1][1]) - 6, spikes[i-1][0], spikes[i-1][1] + 44);
+    }
+    g.closePath(); g.fillStyle = hair; g.fill();
+    g.strokeStyle = CHAR_INK; g.lineWidth = 8; g.stroke();
+    // highlight rambut + ahoge
+    g.strokeStyle = hairHi; g.lineWidth = 11; g.lineCap = 'round';
+    g.beginPath(); g.arc(-14, -52, 76, Math.PI * 1.12, Math.PI * 1.5); g.stroke();
+    g.strokeStyle = hair; g.lineWidth = 9;
+    g.beginPath(); g.moveTo(6, -126); g.quadraticCurveTo(30, -162, 58, -150); g.stroke();
+    // mata anime besar
+    const look = (pose.look || 0) * 11;
     const blink = blinkAt(f, seed);
-    const eyeH = Math.max(2.5, 17 * (1 - blink));
     const expr = pose.expr || 'neutral';
-    blob(-40 + look, 6, 13, eyeH, '#241a14', 0.1);
-    blob(40 + look, 6, 13, eyeH, '#241a14', 0.1);
-    if (blink < 0.5) { blob(-36 + look, 0, 4.5, 4.5, '#ffffff', 0.1); blob(44 + look, 0, 4.5, 4.5, '#ffffff', 0.1); }
-    g.strokeStyle = CHAR_INK; g.lineWidth = 8; g.lineCap = 'round';
-    const browY = expr === 'shock' ? -34 : expr === 'stern' ? -18 : -26;
-    const browTilt = expr === 'stern' ? 12 : expr === 'shock' ? -6 : 3;
-    g.beginPath(); g.moveTo(-58 + look, browY - browTilt); g.lineTo(-24 + look, browY + browTilt); g.stroke();
-    g.beginPath(); g.moveTo(58 + look, browY - browTilt); g.lineTo(24 + look, browY + browTilt); g.stroke();
-    g.lineWidth = 6; // hidung
-    g.beginPath(); g.moveTo(2 + look, 22); g.quadraticCurveTo(10 + look, 36, 0 + look, 42); g.stroke();
-    g.fillStyle = 'rgba(240,130,110,0.45)'; // pipi
-    g.beginPath(); g.ellipse(-66, 44, 17, 10, 0, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.ellipse(66, 44, 17, 10, 0, 0, Math.PI * 2); g.fill();
+    [-46, 46].forEach((dx) => {
+      const ex = dx + look, ey = 30;
+      if (expr === 'laugh' || blink > 0.6) {
+        g.strokeStyle = CHAR_INK; g.lineWidth = 10;
+        g.beginPath(); g.arc(ex, ey + 8, 30, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+      } else {
+        blob(ex, ey, 29, 42, '#ffffff', 6);
+        blob(ex, ey + 6, 22, 34, eyeCol, 0.1);
+        blob(ex, ey + 11, 11, 20, '#241726', 0.1);
+        blob(ex - 8, ey - 12, 9, 12, '#ffffff', 0.1);
+        blob(ex + 9, ey + 17, 5.5, 7.5, '#ffffff', 0.1);
+        g.strokeStyle = CHAR_INK; g.lineWidth = 10; g.lineCap = 'round';
+        g.beginPath(); g.arc(ex, ey - 4, 32, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
+        limb(ex - 30, ey - 24, ex - 44, ey - 38, 7, CHAR_INK); // bulu mata
+      }
+    });
+    // alis anime tipis
+    g.strokeStyle = hair; g.lineWidth = 7; g.lineCap = 'round';
+    const browY = expr === 'shock' ? -30 : expr === 'stern' ? -12 : -20;
+    const browTilt = expr === 'stern' ? 10 : expr === 'shock' ? -5 : 2;
+    g.beginPath(); g.moveTo(-72 + look, browY - browTilt); g.quadraticCurveTo(-46 + look, browY - 9, -20 + look, browY + browTilt); g.stroke();
+    g.beginPath(); g.moveTo(72 + look, browY - browTilt); g.quadraticCurveTo(46 + look, browY - 9, 20 + look, browY + browTilt); g.stroke();
+    blob(look, 66, 4.5, 7, 'rgba(200,140,110,0.85)', 0.1); // hidung kecil
+    g.fillStyle = 'rgba(255,130,165,0.45)'; // blush anime
+    g.beginPath(); g.ellipse(-68, 74, 24, 12, -0.2, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(68, 74, 24, 12, 0.2, 0, Math.PI * 2); g.fill();
     g.strokeStyle = CHAR_INK; g.lineWidth = 8;
-    if (expr === 'shock') blob(look, 66, 17, 22, '#7a3428', 7);
+    if (expr === 'shock') { blob(look, 102, 16, 21, '#8a3b4a', 7); blob(look, 112, 9, 8, '#ff8fab', 0.1); }
     else if (expr === 'laugh' || expr === 'grin') {
-      g.beginPath(); g.ellipse(look, 56, 34, expr === 'laugh' ? 30 : 22, 0, 0, Math.PI);
-      g.closePath(); g.fillStyle = '#7a3428'; g.fill(); g.stroke();
-      g.fillStyle = '#ffffff'; g.fillRect(look - 30, 54, 60, 11);
+      g.beginPath(); g.ellipse(look, 92, 30, expr === 'laugh' ? 27 : 20, 0, 0, Math.PI);
+      g.closePath(); g.fillStyle = '#8a3b4a'; g.fill(); g.stroke();
+      blob(look, 106, 16, 9, '#ff8fab', 0.1);
+      g.fillStyle = '#ffffff'; g.fillRect(look - 26, 90, 52, 10);
     } else if (expr === 'stern') {
-      g.beginPath(); g.moveTo(-24 + look, 70); g.quadraticCurveTo(look, 60, 24 + look, 70); g.stroke();
+      g.beginPath(); g.moveTo(-20 + look, 104); g.quadraticCurveTo(look, 95, 20 + look, 104); g.stroke();
     } else {
-      g.beginPath(); g.arc(look, 48, 26, Math.PI * 0.15, Math.PI * 0.85); g.stroke();
+      g.beginPath(); g.arc(look, 84, 22, Math.PI * 0.18, Math.PI * 0.82); g.stroke();
     }
     g.restore();
     g.restore();
