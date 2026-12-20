@@ -1,0 +1,15 @@
+{
+  "dependencies": {
+    "@remotion/cli": "^4.0.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.0"
+  },
+  "name": "lahan-apple-terbakar",
+  "private": true,
+  "scripts": {
+    "render": "remotion render src/index.ts LahanAppleTerbakar out/Lahan-Apple-Terbakar.mp4 --codec=h264 --crf=17",
+    "still": "remotion still src/index.ts LahanAppleTerbakar"
+  },
+  "version": "1.0.0"
+}
