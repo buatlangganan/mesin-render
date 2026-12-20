@@ -869,8 +869,8 @@ export function createScene(canvas) {
     }
     // mulut
     const mx = cx + ex * 0.7, my = cy + 62;
-    if (talk > 0) { // bicara: mulut membuka-menutup mengikuti giliran dialog
-      const open = (0.35 + 0.65 * Math.abs(Math.sin(f * 0.85))) * talk;
+    if (talk > 0) { // bicara: amplitudo mulut per suku kata dari talkAt
+      const open = talk;
       g.fillStyle = '#7c3324';
       g.beginPath(); g.ellipse(mx, my + 4, 15, 4 + open * 13, 0, 0, 7); g.fill();
       g.strokeStyle = INK; g.lineWidth = 4.5; g.stroke();
@@ -914,8 +914,9 @@ export function createScene(canvas) {
     const swing = walkPh ? Math.sin(walkPh * Math.PI * 2) : 0;
     const runK = pose.run ? 1.45 : 1;
     const sit = pose.sit || 0;
-    const breathe = Math.sin(f * 0.055 + (ibuF ? 2 : 0)) * 3;
-    const bob = id.bob * 55 + (walkPh ? Math.abs(Math.cos(walkPh * Math.PI * 2)) * 11 * runK : 0) + breathe * 0.4;
+    // idle 2-4%: napas + bob + goyang kepala selalu hidup walau diam
+    const breathe = Math.sin(f * 0.055 + (ibuF ? 2 : 0)) * 9;
+    const bob = id.bob * 420 + (walkPh ? Math.abs(Math.cos(walkPh * Math.PI * 2)) * 11 * runK : 0) + breathe * 0.55;
     const SKIN = ibuF ? '#c98d64' : '#bd8459';
     const SKIN_D = ibuF ? '#b57a52' : '#a87146';
     const TOP = ibuF ? '#3a6ea5' : '#6f8f78';       // blus biru / hoodie sage
@@ -1233,13 +1234,32 @@ export function createScene(canvas) {
     g.restore(); // badan atas
     g.restore();
   }
-  const TALK = {
-    arga: [[2.26, 4.41], [14.28, 15.64], [20.28, 23.0], [36.41, 37.38], [39.96, 41.29], [44.95, 45.62], [49.86, 52.02]],
-    ibu: [[4.74, 7.98], [11.71, 13.96], [29.41, 33.17], [37.6, 39.74], [41.52, 42.82], [47.8, 49.58]],
+  // Mulut per suku kata: timing kata dialog (waktu video 60 dtk) + jumlah
+  // suku kata per kata (gugus vokal). Frame scene (55 dtk) dipetakan balik
+  // ke waktu video lewat batas piecewise yang sama dengan Video.tsx.
+  const WORDS = {
+    arga: [[2.376,2.515,1],[2.515,2.794,2],[2.794,3.072,2],[3.072,3.49,3],[3.49,3.629,1],[3.982,4.316,2],[4.316,4.65,2],[15.155,15.403,2],[15.403,15.651,1],[15.929,16.27,2],[16.27,16.61,2],[20.207,20.578,2],[20.578,20.949,2],[20.949,21.32,2],[21.32,21.876,3],[21.876,22.247,2],[34.704,34.995,2],[34.995,35.14,1],[35.557,35.891,2],[35.891,36.225,2],[40.255,40.61,2],[40.61,40.788,1],[41.041,41.275,2],[41.275,41.509,2],[41.509,41.743,2],[41.743,42.21,4],[42.21,42.327,1],[47.439,47.607,1],[47.607,47.944,2],[47.944,48.281,2],[53.573,53.799,1],[53.799,54.25,2],[54.25,54.476,1],[54.836,55.096,2],[55.096,55.356,2],[55.356,55.746,3],[55.746,56.265,4]],
+    ibu: [[5.0,5.239,2],[5.239,5.478,1],[5.935,6.533,4],[6.98,7.241,2],[7.241,7.633,3],[7.633,8.024,3],[8.024,8.155,1],[8.155,8.416,2],[12.396,12.754,2],[12.754,13.112,2],[13.315,13.646,2],[13.646,14.143,3],[14.143,14.474,2],[14.474,14.639,1],[14.639,14.805,1],[27.53,27.923,2],[27.923,28.317,2],[28.317,28.514,1],[28.514,28.907,2],[28.907,29.301,2],[29.301,29.694,2],[29.694,30.087,2],[30.087,30.481,2],[30.481,30.874,2],[36.574,37.026,2],[37.444,37.776,2],[37.776,38.107,2],[38.107,38.273,1],[38.716,38.978,2],[38.978,39.24,2],[39.24,39.764,4],[42.677,42.944,2],[42.944,43.211,1],[43.501,43.772,2],[43.772,44.043,2],[44.043,44.314,2],[44.314,44.72,3],[51.0,51.15,3],[51.15,51.25,2],[51.25,51.35,2],[51.35,51.5,3],[51.5,51.6,2],[51.812,53.223,1]],
+  };
+  const OLD_B = [0, 9, 16, 26, 35, 43, 55];
+  const NEW_B = [0, 9.5, 17, 24.5, 32.5, 45, 60];
+  const toVideoT = (f) => {
+    const t = f / 30;
+    for (let i = 0; i < OLD_B.length - 1; i++)
+      if (t <= OLD_B[i + 1])
+        return NEW_B[i] + ((t - OLD_B[i]) / (OLD_B[i + 1] - OLD_B[i])) * (NEW_B[i + 1] - NEW_B[i]);
+    return 60;
   };
   const talkAt = (who, f) => {
-    const t = f / 30;
-    return TALK[who].some(([a, b]) => t >= a && t <= b) ? 1 : 0;
+    const t = toVideoT(f);
+    for (const [s, e, syl] of WORDS[who]) {
+      const end = Math.min(e, s + 0.45 * syl); // jeda antar kata bukan bicara
+      if (t >= s && t <= end) {
+        const ph = ((t - s) / Math.max(0.05, end - s)) * syl;
+        return 0.3 + 0.7 * Math.abs(Math.sin(Math.PI * ph));
+      }
+    }
+    return 0;
   };
   const drawArga = (f, pose) => { drawHuman(arga.canvas.getContext('2d'), 'arga', f, {...pose, talk: talkAt('arga', f)}); arga.tex.needsUpdate = true; };
   const drawIbu = (f, pose) => { drawHuman(ibu.canvas.getContext('2d'), 'ibu', f, {...pose, talk: talkAt('ibu', f)}); ibu.tex.needsUpdate = true; };
