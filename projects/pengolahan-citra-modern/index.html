@@ -1017,7 +1017,7 @@ function drawImagePanel(x, y, w, h, mode, p, t) {
       var kk = easeOut(smooth(0.2 + i * 0.09, 0.45 + i * 0.09, p));
       if (kk <= 0) return;
       ctx.strokeStyle = "#f2c14e"; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.arc(x + pt[0] * w, y + pt[1] * h, 20 * kk + Math.sin(t * 4 + i) * 3, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x + pt[0] * w, y + pt[1] * h, Math.max(1, 20 * kk + Math.sin(t * 4 + i) * 3), 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = "#f2c14e"; ell(x + pt[0] * w, y + pt[1] * h, 7, 7); ctx.fill();
     });
     ctx.globalAlpha = fk;
@@ -1471,7 +1471,7 @@ function sceneHealth(lt, p, t) {
   var hk = easeOut(smooth(0.5, 0.8, p));
   if (hk > 0) {
     ctx.strokeStyle = "#f2c14e"; ctx.lineWidth = 8;
-    ctx.beginPath(); ctx.arc(655, 720, 74 * hk + Math.sin(t * 4) * 5, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(655, 720, Math.max(1, 74 * hk + Math.sin(t * 4) * 5), 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = "rgba(242,193,78,.28)"; ell(655, 720, 74 * hk, 74 * hk); ctx.fill();
   }
   ctx.restore();
