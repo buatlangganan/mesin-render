@@ -48,8 +48,7 @@ Preview Scene 01 disetujui user ("Pas, lanjut versi penuh render GitHub").
 - Musik sintetis teknologi ringan (pad+arpeggio+denyut) diskala RMS-nya
   tepat **12,00 dB di bawah** RMS aktif narasi; SFX scan/shutter/pop/
   whoosh/chime di frame aksi.
-- Master terukur ffmpeg loudnorm: **-16,00 LUFS integrated, true peak
-  -1,69 dBTP**. Berkas: `voice.wav` (narasi), `musik.wav` (musik+SFX),
+- Master terukur ffmpeg loudnorm: **-16,00 LUFS integrated, true peak -2,29 dBTP** (headroom agar AAC MP4 tetap ≤-1,5 dBTP). Berkas: `voice.wav` (narasi), `musik.wav` (musik+SFX),
   `mix-master.wav` (campuran final yang dipakai render).
 
 ## Aset
