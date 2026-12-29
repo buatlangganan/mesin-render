@@ -4575,14 +4575,14 @@ for(var px=-6.4;px<=6.4;px+=0.34){
   if(px>-1.15&&px<0.35)continue;                               /* celah gerbang */
   pickets.push(px);
 }
-var fence=new THREE.InstancedMesh(picketGeo,fenceMat,pickets.length);
+var fenceMesh=new THREE.InstancedMesh(picketGeo,fenceMat,pickets.length);
 var dummy=new THREE.Object3D();
 pickets.forEach(function(x,i){
   dummy.position.set(x,0.53,-1.9);dummy.rotation.set(0,0,0);
   dummy.scale.set(1,1,1);dummy.updateMatrix();
-  fence.setMatrixAt(i,dummy.matrix);
+  fenceMesh.setMatrixAt(i,dummy.matrix);
 });
-fence.castShadow=true;fence.receiveShadow=true;scene.add(fence);
+fenceMesh.castShadow=true;fenceMesh.receiveShadow=true;scene.add(fenceMesh);
 [[-3.78,5.25],[3.38,6.05]].forEach(function(seg){
   box(seg[1],0.09,0.05,fenceMat,seg[0],0.82,-1.94);
   box(seg[1],0.09,0.05,fenceMat,seg[0],0.34,-1.94);
