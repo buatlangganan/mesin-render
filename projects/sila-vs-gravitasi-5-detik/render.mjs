@@ -3,7 +3,7 @@ import {execFileSync} from "child_process";
 import {mkdirSync,writeFileSync} from "fs";
 import {pathToFileURL} from "url";
 mkdirSync("frames",{recursive:true});mkdirSync("../../out",{recursive:true});
-const browser=await puppeteer.launch({headless:"new",args:["--no-sandbox","--use-gl=angle","--use-angle=swiftshader"]});
+const browser=await puppeteer.launch({headless:"new",args:["--no-sandbox","--use-gl=swangle"]});
 const page=await browser.newPage();
 page.on("console",m=>console.log("PAGE",m.type(),m.text()));
 page.on("pageerror",e=>console.log("PAGEERROR",String(e)));
