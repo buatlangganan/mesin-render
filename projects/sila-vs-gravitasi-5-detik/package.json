@@ -1,0 +1,3 @@
+{"name":"sila-vs-gravitasi-5-detik","private":true,"type":"module",
+ "scripts":{"render":"node render.mjs"},
+ "dependencies":{"puppeteer":"^23.0.0"}}
